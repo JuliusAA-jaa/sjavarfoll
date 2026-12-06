@@ -1,0 +1,8 @@
+.git
+.claude
+.wrangler
+tools
+wrangler.jsonc
+.assetsignore
+.gitignore
+README.md

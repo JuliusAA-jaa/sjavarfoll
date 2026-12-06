@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sjávarföll við Ísland</title>
+<meta name="description" content="Flóð og fjara á 50 stöðum við Ísland samkvæmt sjávarfallatöflum Landhelgisgæslunnar.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --bg: #f4f7f9; --card: #fff; --ink: #14212b; --muted: #55656f; --line: #d6dee3;
+    --accent: #0b5d8f; --rise: #0b6fb8; --fall: #b4530b; --area: #d9ebf6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f171d; --card: #17222a; --ink: #e6edf1; --muted: #9aabb5; --line: #2c3a44;
+            --accent: #6cb6e8; --rise: #5aa9e6; --fall: #e8914a; --area: #1d3646; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--accent); color: #fff; padding: 1.2rem 1rem 1rem; }
+  @media (prefers-color-scheme: dark) { header { background: #123247; } }
+  header h1 { margin: 0; font-size: 1.8rem; }
+  header p { margin: .2rem 0 0; opacity: .9; }
+  main { max-width: 1200px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; min-width: 0; }
+  h2 { margin: 0 0 .4rem; font-size: 1.35rem; }
+  h3 { margin: 1rem 0 .3rem; font-size: 1.1rem; }
+  .src, .muted { color: var(--muted); font-size: .92rem; }
+  .top { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 980px) { .top { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } #map-sec { position: sticky; top: 1rem; } }
+
+  #map { height: 520px; border-radius: 8px; border: 1px solid var(--line); }
+  @media (max-width: 600px) { #map { height: 340px; } }
+  .legend { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-top: .5rem; font-size: .92rem; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .35em; vertical-align: -.05em; }
+  .legend .r::before { background: var(--rise); } .legend .f::before { background: var(--fall); }
+  .leaflet-tooltip { font-size: .9rem; }
+
+  .pick { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .4rem; }
+  select, input[type=date], button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; }
+  #port { font-size: 1.1rem; font-weight: 600; max-width: 100%; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  :is(select, input, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .ref { margin: .2rem 0 .8rem; }
+  .now-line { font-size: 1.15rem; margin: .3rem 0 .6rem; }
+  .now-line b.r { color: var(--rise); } .now-line b.f { color: var(--fall); }
+  .cards { display: flex; gap: .8rem; flex-wrap: wrap; }
+  .card { flex: 1 1 11rem; border: 1px solid var(--line); border-radius: 10px; padding: .6rem .9rem; }
+  .card .k { color: var(--muted); font-weight: 600; font-size: .95rem; }
+  .card .t { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .card .d { color: var(--muted); font-size: .95rem; }
+
+  .controls { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 1rem 0 .4rem; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
+  .chart { overflow-x: auto; position: relative; }
+  .chart svg { display: block; width: 100%; min-width: 560px; height: auto; touch-action: pan-x pan-y; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .dayline { stroke: var(--muted); stroke-dasharray: 4 4; opacity: .6; }
+  .chart .axis, .chart .sub { fill: var(--muted); font-size: 13px; }
+  .chart .dayname { fill: var(--ink); font-size: 14px; font-weight: 600; }
+  .chart .area { fill: var(--area); }
+  .chart .line { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+  .chart .dot { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; }
+  .chart .dot.past { opacity: .5; }
+  .chart .lbl { fill: var(--ink); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chart .nowline { stroke: #c0392b; stroke-width: 1.5; }
+  .chart .now { fill: #c0392b; }
+  .chart .cross { stroke: var(--ink); stroke-width: 1; opacity: .5; }
+  .tip { position: absolute; top: 4px; right: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .15rem .5rem; font-size: .92rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .92rem; color: var(--muted); font-weight: 600; }
+  .days td.ev { white-space: nowrap; }
+  .days .hi { font-weight: 700; }
+  .days tr.today { background: var(--area); }
+  .days tr.past { opacity: .55; }
+  .wrap { overflow-x: auto; }
+  #all tbody tr { cursor: pointer; }
+  #all tbody tr:hover, #all tbody tr.sel { background: var(--area); }
+  #all .grp td { font-weight: 700; background: var(--bg); cursor: default; }
+  #all td { white-space: nowrap; }
+  #all .grp td { white-space: normal; }
+  @media (max-width: 600px) { #all { font-size: .9rem; } #all th, #all td { padding: .3rem .3rem; } section { padding: .8rem; } main { padding: .6rem; } }
+  #all .st.r { color: var(--rise); } #all .st.f { color: var(--fall); }
+  .diff td:not(:first-child), .diff th:not(:first-child) { text-align: right; }
+  footer { max-width: 1200px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .9rem; }
+  @media print {
+    header, #map-sec, .controls, #all-sec, #about, footer, .chart, .pick { display: none !important; }
+    body { background: #fff; } section { border: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sjávarföll við Ísland</h1>
+  <p>Flóð og fjara á <span id="n-ports">50</span> stöðum samkvæmt sjávarfallatöflum Landhelgisgæslunnar</p>
+</header>
+<main>
+  <div class="top">
+    <section id="map-sec">
+      <h2>Kort</h2>
+      <div id="map" role="region" aria-label="Kort af höfnum. Veldu stað með því að smella á punkt."></div>
+      <div class="legend"><span class="r">Aðfall (hækkandi)</span><span class="f">Útfall (lækkandi)</span><span>Stærri punktar: aðalhafnir</span></div>
+    </section>
+
+    <section id="detail">
+      <div class="pick">
+        <label for="port" class="muted">Staður</label>
+        <select id="port"></select>
+      </div>
+      <h2 id="p-title">–</h2>
+      <p class="ref muted" id="p-ref"></p>
+      <p class="now-line" id="p-now"></p>
+      <div class="cards" id="p-next"></div>
+
+      <div class="controls">
+        <button type="button" id="prev" aria-label="Fyrri dagur">‹</button>
+        <input type="date" id="date" aria-label="Dagur">
+        <button type="button" id="next" aria-label="Næsti dagur">›</button>
+        <button type="button" id="today">Í dag</button>
+        <div class="seg" role="group" aria-label="Fjöldi daga">
+          <button type="button" data-days="1" aria-pressed="false">1 dagur</button>
+          <button type="button" data-days="2" aria-pressed="true">2 dagar</button>
+          <button type="button" data-days="3" aria-pressed="false">3 dagar</button>
+          <button type="button" data-days="7" aria-pressed="false">Vika</button>
+        </div>
+      </div>
+      <div class="chart" id="chart"></div>
+      <p class="src">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT). Færðu músina eða fingurinn yfir línuritið.</p>
+
+      <h3 id="m-title">Mánaðartafla</h3>
+      <div class="controls" style="margin-top:0">
+        <button type="button" id="m-prev" aria-label="Fyrri mánuður">‹</button>
+        <select id="month" aria-label="Mánuður"></select>
+        <button type="button" id="m-next" aria-label="Næsti mánuður">›</button>
+        <button type="button" onclick="window.print()">Prenta</button>
+      </div>
+      <div class="wrap"><table class="days" id="m-table"></table></div>
+
+      <h3>Úr töflu II</h3>
+      <div class="wrap"><table class="diff" id="p-diff"></table></div>
+    </section>
+  </div>
+
+  <section id="all-sec">
+    <h2>Allt landið núna</h2>
+    <p class="src" id="all-time"></p>
+    <div class="wrap"><table id="all">
+      <thead><tr><th>Staður</th><th>Núna</th><th>Næsta flóð</th><th>Næsta fjara</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section id="about">
+    <h2>Um gögnin</h2>
+    <p>Allar tölur koma úr <b>Sjávarfallatöflum Landhelgisgæslu Íslands</b> fyrir <span id="years">2026 og 2027</span>.
+       Tafla I gefur tíma og hæð flóðs og fjöru alla daga ársins í fimm aðalhöfnum: Reykjavík, Ísafirði, Siglufirði, Djúpavogi og Þorlákshöfn.
+       Tafla II gefur tíma- og hæðarmun aukahafna frá aðalhöfn. Hæð í aukahöfn er reiknuð með því að brúa milli munar í stórstreymi og smástreymi eftir hæðinni í aðalhöfninni.</p>
+    <p>Línuritið fylgir hálfri kósínusbylgju milli flóðs og fjöru, sömu reglu og Tafla III byggir á.
+       Taflan fyrir aukahafnir byggir á færri athugunum og er ekki jafn nákvæm og Tafla I.</p>
+    <p>Töflurnar miðast við meðalloftþrýsting. Falli loftvog um 10 hPa má búast við að sjór standi um 0,1 m hærra, og öfugt.
+       Álandsvindur og lág loftvog hækka sjávarborð, frálandsvindur og há loftvog lækka það.</p>
+    <p>Í Hvammsfjarðarröst gefur Tafla II aðeins tímamun, svo þar eru sýndir tímar en ekki hæð.
+       Í töflum LHG vantar flóðið í Þorlákshöfn um miðnætti 31. desember 2026, því það fellur á milli ára.</p>
+    <p><b>Ekki ætlað til siglinga.</b> Notið opinberu töflurnar á <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>
+  </section>
+</main>
+<footer>Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © OpenStreetMap.</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

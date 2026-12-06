@@ -1,0 +1,431 @@
+"use strict";
+// Sjávarföll við Ísland. Data: window.LHG from data.js (LHG Sjávarfallatöflur, Tafla I and II).
+// All times are GMT, which is Icelandic time all year, so everything is shown in UTC.
+
+const DAY = 86400000, MIN = 60000;
+const WEEKDAYS = ["Sunnudagur", "Mánudagur", "Þriðjudagur", "Miðvikudagur", "Fimmtudagur", "Föstudagur", "Laugardagur"];
+const WD_SHORT = ["Sun", "Mán", "Þri", "Mið", "Fim", "Fös", "Lau"];
+const MONTHS = ["janúar", "febrúar", "mars", "apríl", "maí", "júní", "júlí", "ágúst", "september", "október", "nóvember", "desember"];
+const FROM = { reykjavik: "Reykjavík", isafjordur: "Ísafirði", siglufjordur: "Siglufirði", djupivogur: "Djúpavogi", thorlakshofn: "Þorlákshöfn" };
+const MAIN_NAMES = { reykjavik: "Reykjavík", isafjordur: "Ísafjörður", siglufjordur: "Siglufjörður", djupivogur: "Djúpivogur", thorlakshofn: "Þorlákshöfn" };
+const ON = { // "á/í X" forms for headings
+  "Reykjavík": "í Reykjavík", "Vestmannaeyjar": "í Vestmannaeyjum", "Grindavík": "í Grindavík", "Sandgerði": "í Sandgerði",
+  "Keflavík": "í Keflavík", "Hafnarfjörður": "í Hafnarfirði", "Grundartangi": "á Grundartanga", "Akranes": "á Akranesi",
+  "Borgarnes": "í Borgarnesi", "Rif": "á Rifi", "Ólafsvík": "í Ólafsvík", "Grundarfjörður": "í Grundarfirði",
+  "Stykkishólmur": "í Stykkishólmi", "Hvammsfjarðarröst": "í Hvammsfjarðarröst", "Reykhólar": "á Reykhólum", "Flatey": "í Flatey",
+  "Brjánslækur": "á Brjánslæk", "Ísafjörður": "á Ísafirði", "Patreksfjörður": "á Patreksfirði", "Tálknafjörður": "á Tálknafirði",
+  "Bíldudalur": "á Bíldudal", "Þingeyri": "á Þingeyri", "Flateyri": "á Flateyri", "Súgandafjörður": "í Súgandafirði",
+  "Bolungarvík": "í Bolungarvík", "Súðavík": "í Súðavík", "Siglufjörður": "á Siglufirði", "Hólmavík": "á Hólmavík",
+  "Hrútafjörður": "í Hrútafirði", "Hvammstangi": "á Hvammstanga", "Skagaströnd": "á Skagaströnd", "Sauðárkrókur": "á Sauðárkróki",
+  "Ólafsfjörður": "á Ólafsfirði", "Akureyri": "á Akureyri", "Grímsey": "í Grímsey", "Húsavík": "á Húsavík", "Kópasker": "á Kópaskeri",
+  "Raufarhöfn": "á Raufarhöfn", "Þórshöfn": "á Þórshöfn", "Djúpivogur": "á Djúpavogi", "Vopnafjörður": "á Vopnafirði",
+  "Borgarfjörður-eystri": "á Borgarfirði eystra", "Seyðisfjörður": "á Seyðisfirði", "Norðfjörður": "á Norðfirði",
+  "Eskifjörður": "á Eskifirði", "Fáskrúðsfjörður": "á Fáskrúðsfirði", "Stöðvarfjörður": "á Stöðvarfirði",
+  "Höfn Hornafirði": "á Höfn í Hornafirði", "Höfn – utan Hvanneyjar": "utan Hvanneyjar við Höfn", "Þorlákshöfn": "í Þorlákshöfn"
+};
+
+const slug = s => s.toLowerCase().replace(/þ/g, "th").replace(/æ/g, "ae").replace(/ð/g, "d")
+  .normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const num = (v, d = 1) => v.toFixed(d).replace(".", ",").replace(/^-0,0+$/, "0,0");
+const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v));
+const hm = t => { const d = new Date(t); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
+const ymd = t => new Date(t).toISOString().slice(0, 10);
+const dayStart = t => Date.parse(ymd(t) + "T00:00:00Z");
+const longDay = t => { const d = new Date(t); return WEEKDAYS[d.getUTCDay()] + " " + d.getUTCDate() + ". " + MONTHS[d.getUTCMonth()]; };
+const relDay = t => {
+  const n = dayStart(Date.now()), s = dayStart(t);
+  return s === n ? "Í dag" : s === n + DAY ? "Á morgun" : s === n - DAY ? "Í gær" : longDay(t);
+};
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
+
+// ---------- Data ----------
+// Main port events from Tafla I: [{t, hi, h}] sorted by time.
+const MAIN_EVENTS = {};
+for (const [id, months] of Object.entries(LHG.tables)) {
+  const ev = [];
+  for (const [ym, s] of Object.entries(months)) {
+    const [y, m] = ym.split("-").map(Number);
+    for (const part of s.split("|")) {
+      const [d, list] = part.split(":");
+      for (const tok of list.split(" ")) {
+        ev.push({ t: Date.UTC(y, m - 1, +d, +tok.slice(0, 2), +tok.slice(2, 4)), hi: tok[4] === "H", h: parseFloat(tok.slice(5)) });
+      }
+    }
+  }
+  MAIN_EVENTS[id] = ev.sort((a, b) => a.t - b.t);
+}
+const DATA_START = Math.min(...Object.values(MAIN_EVENTS).map(e => e[0].t));
+const DATA_END = Math.max(...Object.values(MAIN_EVENTS).map(e => e[e.length - 1].t));
+
+// Ports: Tafla II rows plus Þorlákshöfn (a main port with no secondary ports).
+const mainIdByName = Object.fromEntries(Object.entries(MAIN_NAMES).map(([k, v]) => [v, k]));
+const PORTS = [];
+let refMain = null, refRow = null;
+for (const r of LHG.ports) {
+  if (r.main) { refMain = mainIdByName[r.name]; refRow = r; }
+  PORTS.push({
+    id: slug(r.name), name: r.name, on: ON[r.name] || "– " + r.name, lat: r.lat, lon: r.lon, main: !!r.main,
+    ref: refMain, refName: MAIN_NAMES[refMain], refFrom: FROM[refMain], refOn: ON[MAIN_NAMES[refMain]], refMeans: refRow.d, min: r.min,
+    d: r.main ? [0, 0, 0, 0] : r.d, timeOnly: r.d.every(v => v == null)
+  });
+}
+{
+  const m = LHG.main.thorlakshofn;
+  PORTS.push({ id: "thorlakshofn", name: "Þorlákshöfn", on: ON["Þorlákshöfn"], lat: m.lat, lon: m.lon, main: true,
+               ref: "thorlakshofn", refName: "Þorlákshöfn", refMeans: null, min: 0, d: [0, 0, 0, 0], timeOnly: false });
+}
+// Use the more exact positions from Tafla I for the main ports.
+for (const p of PORTS) if (p.main && LHG.main[p.ref]) { p.lat = LHG.main[p.ref].lat; p.lon = LHG.main[p.ref].lon; }
+const GROUPS = [
+  ["reykjavik", "Suðvesturland og Vesturland (miðað við Reykjavík)"],
+  ["thorlakshofn", "Suðurland"],
+  ["isafjordur", "Vestfirðir (miðað við Ísafjörð)"],
+  ["siglufjordur", "Norðurland (miðað við Siglufjörð)"],
+  ["djupivogur", "Austurland (miðað við Djúpavog)"]
+];
+
+// Height correction: interpolate between neap and spring differences by the main port height.
+function correction(p, h, hi) {
+  if (p.main) return 0;
+  const [sf, nf, nl, sl] = p.refMeans, d = p.d;
+  const lerp = (x, x0, x1, y0, y1) => { if (y0 == null || y1 == null) return y0 ?? y1 ?? 0; const f = Math.min(1, Math.max(0, (x - x0) / (x1 - x0))); return y0 + f * (y1 - y0); };
+  return hi ? lerp(h, nf, sf, d[1], d[0]) : lerp(h, nl, sl, d[2], d[3]);
+}
+const evCache = {};
+function eventsFor(p) {
+  return evCache[p.id] ??= MAIN_EVENTS[p.ref].map(e => ({
+    t: e.t + p.min * MIN, hi: e.hi,
+    h: p.timeOnly ? null : Math.round((e.h + correction(p, e.h, e.hi)) * 10) / 10
+  }));
+}
+// Index of the first event after time t (binary search).
+function nextIndex(ev, t) {
+  let lo = 0, hi = ev.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (ev[m].t > t) hi = m; else lo = m + 1; }
+  return lo;
+}
+// Water level at time t: half cosine between a high and a low. null where unknown.
+function levelAt(ev, t, k = nextIndex(ev, t)) {
+  if (k <= 0 || k >= ev.length) return null;
+  const a = ev[k - 1], b = ev[k];
+  if (a.hi === b.hi || a.h == null || b.t - a.t > 9 * 3600000) return null;
+  const f = (t - a.t) / (b.t - a.t);
+  return a.h + (b.h - a.h) * (1 - Math.cos(Math.PI * f)) / 2;
+}
+function stateAt(p, t) {
+  const ev = eventsFor(p), k = nextIndex(ev, t);
+  const nextHi = ev.slice(k).find(e => e.hi), nextLo = ev.slice(k).find(e => !e.hi);
+  return { rising: k < ev.length ? ev[k].hi : null, level: levelAt(ev, t, k), nextHi, nextLo };
+}
+
+// ---------- State ----------
+const S = { port: null, start: dayStart(Date.now()), days: 2, month: null };
+const byId = Object.fromEntries(PORTS.map(p => [p.id, p]));
+document.getElementById("n-ports").textContent = PORTS.length;
+const years = [...new Set(Object.values(LHG.tables).flatMap(m => Object.keys(m).map(k => k.slice(0, 4))))].sort();
+document.getElementById("years").textContent = years.length > 1 ? years.slice(0, -1).join(", ") + " og " + years.at(-1) : years[0];
+
+// ---------- Port picker ----------
+const sel = document.getElementById("port");
+for (const [ref, label] of GROUPS) {
+  const g = el("optgroup", { label });
+  for (const p of PORTS.filter(p => p.ref === ref)) g.append(el("option", { value: p.id, textContent: p.name }));
+  sel.append(g);
+}
+sel.addEventListener("change", () => selectPort(sel.value, true));
+
+function selectPort(id, fromUser) {
+  const p = byId[id] || byId.reykjavik;
+  S.port = p;
+  sel.value = p.id;
+  try { localStorage.setItem("port", p.id); } catch (e) {}
+  if (fromUser) history.replaceState(null, "", "#" + p.id);
+  renderDetail();
+  highlightMarker();
+  for (const tr of document.querySelectorAll("#all tbody tr[data-id]")) tr.classList.toggle("sel", tr.dataset.id === p.id);
+}
+
+// ---------- Detail ----------
+function renderDetail() {
+  const p = S.port, now = Date.now();
+  document.title = "Sjávarföll " + p.on;
+  document.getElementById("p-title").textContent = "Flóð og fjara " + p.on;
+  const pos = `${Math.floor(p.lat)}°${String(Math.round(p.lat % 1 * 60)).padStart(2, "0")}′N, ${Math.floor(-p.lon)}°${String(Math.round(-p.lon % 1 * 60)).padStart(2, "0")}′V`;
+  let ref = p.main ? "Aðalhöfn í töflu I. " : `Reiknað frá ${p.refFrom} með töflu II: flóð og fjara ${offsetText(p.min)} en ${p.refOn}. `;
+  if (p.timeOnly) ref += "Tafla II gefur aðeins tímamun hér, ekki hæð. ";
+  document.getElementById("p-ref").textContent = ref + pos;
+
+  const st = stateAt(p, now);
+  const nowEl = document.getElementById("p-now");
+  nowEl.textContent = "";
+  if (st.rising != null) {
+    nowEl.append("Núna: ", el("b", { className: st.rising ? "r" : "f", textContent: st.rising ? "aðfall" : "útfall" }),
+      st.level != null ? ` · sjávarhæð um ${num(st.level)} m og ${st.rising ? "hækkandi" : "lækkandi"}` : "");
+  } else nowEl.textContent = "Engin spá til fyrir daginn í dag.";
+
+  const cards = document.getElementById("p-next");
+  cards.textContent = "";
+  for (const e of [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t)) {
+    cards.append(el("div", { className: "card" },
+      el("div", { className: "k", textContent: e.hi ? "Næsta flóð" : "Næsta fjara" }),
+      el("div", { className: "t", textContent: "kl. " + hm(e.t) }),
+      el("div", { className: "d", textContent: relDay(e.t) + (e.h != null ? " · " + num(e.h) + " m" : "") })));
+  }
+  renderRange();
+  renderMonth();
+  renderDiff();
+}
+function offsetText(min) {
+  if (!min) return "sami tími";
+  const a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
+  return [h ? h + " klst." : "", m ? m + " mín." : ""].filter(Boolean).join(" ") + (min < 0 ? " fyrr" : " síðar");
+}
+
+// Date controls
+const dateIn = document.getElementById("date");
+dateIn.min = ymd(DATA_START); dateIn.max = ymd(DATA_END);
+const setStart = t => {
+  S.start = Math.min(dayStart(DATA_END), Math.max(dayStart(DATA_START), t));
+  renderRange();
+};
+dateIn.addEventListener("change", () => { const t = Date.parse(dateIn.value + "T00:00:00Z"); if (!isNaN(t)) setStart(t); });
+document.getElementById("prev").onclick = () => setStart(S.start - DAY);
+document.getElementById("next").onclick = () => setStart(S.start + DAY);
+document.getElementById("today").onclick = () => setStart(dayStart(Date.now()));
+for (const b of document.querySelectorAll(".seg button")) b.onclick = () => { S.days = +b.dataset.days; renderRange(); };
+
+function renderRange() {
+  dateIn.value = ymd(S.start);
+  for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", String(+b.dataset.days === S.days));
+  drawChart(S.port, S.start, S.start + S.days * DAY, S.days);
+}
+
+// ---------- Chart ----------
+const NS = "http://www.w3.org/2000/svg";
+const sv = (name, attrs, text) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
+
+function drawChart(p, t0, t1, days) {
+  const box = document.getElementById("chart");
+  box.textContent = "";
+  const all = eventsFor(p), now = Date.now();
+  const ev = all.filter(e => e.t >= t0 - 8 * 3600000 && e.t <= t1 + 8 * 3600000);
+  const inside = ev.filter(e => e.t >= t0 && e.t < t1);
+  if (!inside.length) { box.append(el("p", { textContent: "Engar töflur til fyrir þessa daga." })); return; }
+
+  const W = 780, H = 310, L = 52, R = 14, T = 46, B = 36, pw = W - L - R, ph = H - T - B;
+  const timeOnly = p.timeOnly;
+  const hs = timeOnly ? [0, 1] : ev.map(e => e.h);
+  const lo = timeOnly ? 0 : Math.floor(Math.min(0, ...hs) * 2) / 2;
+  const hiV = timeOnly ? 1 : Math.ceil(Math.max(...hs) * 2) / 2 + 0.5;
+  const x = t => L + (t - t0) / (t1 - t0) * pw;
+  const y = v => T + (hiV - v) / (hiV - lo) * (ph - 30);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Sjávarhæð ${p.on} frá ${longDay(t0)}, ${days} ${days === 1 ? "dagur" : "dagar"}` });
+
+  if (!timeOnly) for (let v = lo; v <= hiV + 1e-9; v += hiV - lo > 4 ? 1 : 0.5) {
+    svg.append(sv("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" }),
+               sv("text", { x: L - 8, y: y(v) + 4, class: "axis", "text-anchor": "end" }, num(v) + " m"));
+  }
+  const hourStep = days <= 2 ? 6 : days === 3 ? 12 : 0;
+  for (let d = 0; d < days; d++) {
+    const t = t0 + d * DAY, dt = new Date(t);
+    if (d) svg.append(sv("line", { x1: x(t), x2: x(t), y1: T - 28, y2: T + ph, class: "dayline" }));
+    svg.append(sv("text", { x: x(t) + 6, y: T - 16, class: "dayname" }, days <= 2 ? longDay(t) : WD_SHORT[dt.getUTCDay()] + " " + dt.getUTCDate() + "."));
+  }
+  if (hourStep) for (let t = t0; t <= t1; t += hourStep * 3600000) {
+    svg.append(sv("text", { x: x(t), y: T + ph + 22, class: "axis", "text-anchor": t === t0 ? "start" : t === t1 ? "end" : "middle" },
+                  String(new Date(t).getUTCHours()).padStart(2, "0")));
+  }
+
+  // Curve, broken where the level is unknown.
+  if (!timeOnly) {
+    const step = Math.max(5, days * 5) * MIN;
+    let path = "", seg = [];
+    const flush = () => {
+      if (seg.length > 1) {
+        const d = seg.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
+        svg.append(sv("path", { d: d + ` L${seg.at(-1)[0].toFixed(1)} ${T + ph} L${seg[0][0].toFixed(1)} ${T + ph} Z`, class: "area" }));
+        path += d + " ";
+      }
+      seg = [];
+    };
+    for (let t = t0; t <= t1; t += step) { const v = levelAt(all, t); if (v == null) flush(); else seg.push([x(t), y(v)]); }
+    flush();
+    svg.append(sv("path", { d: path, class: "line" }));
+  }
+
+  if (now >= t0 && now <= t1) {
+    const nx = x(now), v = timeOnly ? null : levelAt(all, now);
+    svg.append(sv("line", { x1: nx, x2: nx, y1: T, y2: T + ph, class: "nowline" }));
+    if (v != null) svg.append(sv("circle", { cx: nx, cy: y(v), r: 6, class: "now" }));
+    const right = nx > W - R - 60;
+    svg.append(sv("text", { x: nx + (right ? -8 : 8), y: T + 12, class: "lbl", "text-anchor": right ? "end" : "start" }, "Núna"));
+  }
+
+  for (const e of inside) {
+    const cx = x(e.t), cy = timeOnly ? y(e.hi ? 0.8 : 0.2) : y(e.h);
+    svg.append(sv("circle", { cx, cy, r: days > 3 ? 4 : 5, class: "dot" + (e.t < now ? " past" : "") }));
+    if (days > 3) continue;
+    const anchor = cx < L + 40 ? "start" : cx > W - R - 40 ? "end" : "middle";
+    const ty = e.hi ? cy - 24 : cy + 22;
+    svg.append(sv("text", { x: cx, y: ty, class: "lbl", "text-anchor": anchor }, hm(e.t)));
+    svg.append(sv("text", { x: cx, y: ty + 15, class: "sub", "text-anchor": anchor }, timeOnly ? (e.hi ? "flóð" : "fjara") : num(e.h) + " m"));
+  }
+
+  // Hover readout
+  if (!timeOnly) {
+    const cross = sv("line", { y1: T, y2: T + ph, class: "cross", visibility: "hidden" });
+    const dot = sv("circle", { r: 5, class: "dot", visibility: "hidden" });
+    const hit = sv("rect", { x: L, y: T - 30, width: pw, height: ph + 30, fill: "transparent" });
+    svg.append(cross, dot, hit);
+    const tip = el("div", { className: "tip", hidden: true });
+    const move = ev2 => {
+      const pt = svg.createSVGPoint(); pt.x = ev2.clientX; pt.y = ev2.clientY;
+      const sp = pt.matrixTransform(svg.getScreenCTM().inverse());
+      const t = Math.round((t0 + (sp.x - L) / pw * (t1 - t0)) / (5 * MIN)) * 5 * MIN;
+      const v = levelAt(all, t);
+      if (v == null || t < t0 || t > t1) return;
+      cross.setAttribute("x1", x(t)); cross.setAttribute("x2", x(t)); cross.setAttribute("visibility", "visible");
+      dot.setAttribute("cx", x(t)); dot.setAttribute("cy", y(v)); dot.setAttribute("visibility", "visible");
+      tip.textContent = `${WD_SHORT[new Date(t).getUTCDay()]} kl. ${hm(t)} · ${num(v)} m`;
+      tip.hidden = false;
+    };
+    const leave = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.hidden = true; };
+    hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", leave);
+    box.append(svg, tip);
+  } else box.append(svg);
+}
+
+// ---------- Month table ----------
+const monthSel = document.getElementById("month");
+const monthKeys = [];
+for (let t = Date.UTC(new Date(DATA_START).getUTCFullYear(), new Date(DATA_START).getUTCMonth(), 1); t <= DATA_END; ) {
+  const d = new Date(t); monthKeys.push(t);
+  monthSel.append(el("option", { value: t, textContent: MONTHS[d.getUTCMonth()][0].toUpperCase() + MONTHS[d.getUTCMonth()].slice(1) + " " + d.getUTCFullYear() }));
+  t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+}
+{
+  const n = new Date();
+  S.month = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 1);
+  if (!monthKeys.includes(S.month)) S.month = monthKeys[0];
+}
+monthSel.onchange = () => { S.month = +monthSel.value; renderMonth(); };
+const stepMonth = k => { const i = monthKeys.indexOf(S.month) + k; if (i >= 0 && i < monthKeys.length) { S.month = monthKeys[i]; renderMonth(); } };
+document.getElementById("m-prev").onclick = () => stepMonth(-1);
+document.getElementById("m-next").onclick = () => stepMonth(1);
+
+function renderMonth() {
+  const p = S.port, m0 = S.month, d0 = new Date(m0);
+  const m1 = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1);
+  monthSel.value = m0;
+  document.getElementById("m-title").textContent = `Mánaðartafla ${p.on}: ${MONTHS[d0.getUTCMonth()]} ${d0.getUTCFullYear()}`;
+  const ev = eventsFor(p).filter(e => e.t >= m0 && e.t < m1);
+  const tbl = document.getElementById("m-table");
+  tbl.textContent = "";
+  const maxPerDay = 4;
+  tbl.append(el("thead", {}, el("tr", {}, el("th", { textContent: "Dagur" }),
+    ...Array.from({ length: maxPerDay }, () => el("th", { textContent: "Tími · hæð" })))));
+  const body = el("tbody");
+  const today = dayStart(Date.now());
+  for (let t = m0; t < m1; t += DAY) {
+    const d = new Date(t), list = ev.filter(e => e.t >= t && e.t < t + DAY);
+    const tr = el("tr", { className: t === today ? "today" : t < today ? "past" : "" });
+    tr.append(el("td", { textContent: WD_SHORT[d.getUTCDay()] + " " + d.getUTCDate() + "." }));
+    for (let i = 0; i < maxPerDay; i++) {
+      const e = list[i];
+      tr.append(el("td", { className: "ev" + (e?.hi ? " hi" : ""), title: e ? (e.hi ? "Flóð" : "Fjara") : "",
+        textContent: e ? hm(e.t) + (e.h != null ? "  " + num(e.h) : e.hi ? " flóð" : " fjara") : "" }));
+    }
+    body.append(tr);
+  }
+  tbl.append(body);
+  tbl.setAttribute("aria-label", `Flóð (feitletrað) og fjara ${p.on}, hæð í metrum`);
+}
+
+// ---------- Tafla II details ----------
+function renderDiff() {
+  const p = S.port, t = document.getElementById("p-diff");
+  t.textContent = "";
+  const cols = ["Stórstr.-flóð", "Smástr.-flóð", "Smástr.-fjara", "Stórstr.-fjara"];
+  t.append(el("thead", {}, el("tr", {}, el("th", { textContent: "" }), ...cols.map(c => el("th", { textContent: c })))));
+  const tb = el("tbody");
+  const row = (label, vals, fmt) => tb.append(el("tr", {}, el("th", { textContent: label }), ...vals.map(v => el("td", { textContent: v == null ? "–" : fmt(v) + " m" }))));
+  if (p.main && p.refMeans) row("Meðalhæð " + p.on, p.refMeans, num);
+  else if (p.main) tb.append(el("tr", {}, el("td", { colSpan: 5, textContent: "Þorlákshöfn er aðalhöfn án aukahafna í töflu II." })));
+  else {
+    row("Hæðarmunur frá " + p.refFrom, p.d, signed);
+    row("Meðalhæð " + p.refOn, p.refMeans, num);
+    if (!p.timeOnly) row("Meðalhæð " + p.on, p.refMeans.map((v, i) => v + p.d[i]), num);
+    tb.append(el("tr", {}, el("th", { textContent: "Tímamunur" }), el("td", { colSpan: 4, textContent: "Flóð og fjara " + offsetText(p.min) + " en " + p.refOn })));
+  }
+  t.append(tb);
+}
+
+// ---------- All ports, now ----------
+function renderAll() {
+  const now = Date.now(), tb = document.querySelector("#all tbody");
+  document.getElementById("all-time").textContent = `Staðan ${longDay(now).toLowerCase()} kl. ${hm(now)}. ↑ aðfall, ↓ útfall. Smelltu á stað til að sjá nánar.`;
+  tb.textContent = "";
+  for (const [ref, label] of GROUPS) {
+    tb.append(el("tr", { className: "grp" }, el("td", { colSpan: 4, textContent: label })));
+    for (const p of PORTS.filter(p => p.ref === ref)) {
+      const st = stateAt(p, now);
+      const cell = e => e ? `${hm(e.t)}${e.h != null ? " · " + num(e.h) + " m" : ""}${dayStart(e.t) !== dayStart(now) ? " (" + relDay(e.t).toLowerCase() + ")" : ""}` : "–";
+      const tr = el("tr", { className: p === S.port ? "sel" : "" },
+        el("td", { textContent: p.name + (p.main ? " ●" : "") }),
+        el("td", { className: "st " + (st.rising ? "r" : "f"), title: st.rising ? "Aðfall (hækkandi)" : "Útfall (lækkandi)", textContent: st.rising == null ? "–" : (st.rising ? "↑ " : "↓ ") + (st.level != null ? num(st.level) + " m" : st.rising ? "aðfall" : "útfall") }),
+        el("td", { textContent: cell(st.nextHi) }), el("td", { textContent: cell(st.nextLo) }));
+      tr.dataset.id = p.id;
+      tr.tabIndex = 0;
+      tr.onclick = tr.onkeydown = ev => {
+        if (ev.type === "keydown" && ev.key !== "Enter") return;
+        selectPort(p.id, true);
+        document.getElementById("detail").scrollIntoView({ behavior: "smooth" });
+      };
+      tb.append(tr);
+    }
+  }
+}
+
+// ---------- Map ----------
+let map = null;
+const markers = {};
+function initMap() {
+  if (!window.L) { document.getElementById("map").textContent = "Kortið náði ekki að hlaðast."; return; }
+  map = L.map("map", { scrollWheelZoom: false }).fitBounds([[63.3, -24.6], [66.6, -13.4]]);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 13, attribution: "© OpenStreetMap" }).addTo(map);
+  for (const p of PORTS) {
+    const m = L.circleMarker([p.lat, p.lon], { radius: p.main ? 9 : 6.5, weight: 2, fillOpacity: .9 }).addTo(map);
+    m.on("click", () => selectPort(p.id, true));
+    markers[p.id] = m;
+  }
+  updateMarkers();
+}
+function updateMarkers() {
+  if (!map) return;
+  const now = Date.now(), css = getComputedStyle(document.documentElement);
+  const rise = css.getPropertyValue("--rise").trim(), fall = css.getPropertyValue("--fall").trim();
+  for (const p of PORTS) {
+    const st = stateAt(p, now), m = markers[p.id];
+    m.setStyle({ fillColor: st.rising ? rise : fall, color: p === S.port ? "#111" : "#fff" });
+    const nx = [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t)[0];
+    m.unbindTooltip().bindTooltip(`<b>${p.name}</b><br>${st.rising ? "Aðfall" : "Útfall"}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
+      (nx ? `<br>${nx.hi ? "Flóð" : "Fjara"} kl. ${hm(nx.t)}` : ""), { direction: "top" });
+  }
+}
+function highlightMarker() {
+  if (!map) return;
+  for (const p of PORTS) { markers[p.id].setStyle({ color: p === S.port ? "#111" : "#fff", weight: p === S.port ? 3 : 2 }); }
+  markers[S.port.id].bringToFront();
+}
+
+// ---------- Start ----------
+let startId = location.hash.slice(1);
+if (!byId[startId]) { try { startId = localStorage.getItem("port"); } catch (e) {} }
+initMap();
+selectPort(byId[startId] ? startId : "reykjavik", false);
+renderAll();
+window.addEventListener("hashchange", () => { if (byId[location.hash.slice(1)]) selectPort(location.hash.slice(1), false); });
+// Refresh "now" every minute.
+setInterval(() => {
+  renderAll(); updateMarkers(); highlightMarker(); renderDetail();
+}, 60000);

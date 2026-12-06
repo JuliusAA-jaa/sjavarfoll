@@ -1,0 +1,11 @@
+# Sjávarföll við Ísland
+
+Flóð og fjara á 50 stöðum við Ísland, úr sjávarfallatöflum Landhelgisgæslu Íslands (Tafla I og II).
+Vefur: https://sjavarfoll.jaa.is
+
+- `index.html`, `app.js`: síðan
+- `data.js`: öll gögnin, búin til með `tools/parse.mjs` (ekki breyta í höndunum)
+- `tools/parse.mjs`: les PDF-töflur LHG. Leiðbeiningar efst í skránni um hvernig nýju ári er bætt við.
+- `tools/serve.mjs`: prufuþjónn, `node tools/serve.mjs` og opna http://localhost:8790
+
+Birting: `npx wrangler deploy` (Cloudflare, sjavarfoll.jaa.is).

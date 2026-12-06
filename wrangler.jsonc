@@ -1,0 +1,8 @@
+{
+  "name": "sjavarfoll",
+  "compatibility_date": "2026-12-01",
+  // Static site only: index.html, app.js and data.js. tools/ and config files are kept out by .assetsignore.
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "sjavarfoll.jaa.is", "custom_domain": true }],
+  "workers_dev": false
+}
