@@ -23,6 +23,8 @@
   .head { max-width: 1200px; margin: 0 auto; display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
   .langs { display: flex; gap: .3rem; flex-wrap: wrap; }
   .langs a { color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: .15rem .5rem; font-size: .92rem; font-weight: 600; }
+  .langs a { display: inline-flex; align-items: center; gap: .35rem; }
+  .langs .flag svg { display: block; width: 1.35em; height: .95em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
   .langs a:hover { background: rgba(255,255,255,.15); }
   .langs a[aria-current=true] { background: #fff; color: var(--accent); }
   @media (prefers-color-scheme: dark) { .langs a[aria-current=true] { color: #123247; } }

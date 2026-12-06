@@ -519,8 +519,20 @@ function highlightMarker() {
 // ---------- Start ----------
 // ---------- Language ----------
 const langNav = document.getElementById("langs");
+// Flags as small inline SVGs (flag emoji show as plain letters on Windows). English uses the UK flag.
+const nordic = (w, h, bg, cross, inner, x) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect width="${w}" height="${h}" fill="${bg}"/>` +
+  `<path d="M${x + 2} 0v${h}M0 ${h / 2}h${w}" stroke="${cross}" stroke-width="4"/><path d="M${x + 2} 0v${h}M0 ${h / 2}h${w}" stroke="${inner}" stroke-width="2"/></svg>`;
+const FLAGS = {
+  is: nordic(25, 18, "#02529c", "#fff", "#dc1e35", 7),
+  nb: nordic(22, 16, "#ba0c2f", "#fff", "#00205b", 6),
+  en: `<svg viewBox="0 0 60 30" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/>` +
+      `<path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="2"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg>`,
+  de: `<svg viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#dd0000"/><rect y="2" width="5" height="1" fill="#ffce00"/></svg>`,
+  fr: `<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ed2939"/></svg>`
+};
 for (const [code, label] of LANGS) {
-  const a = el("a", { href: "?lang=" + code, textContent: code === "nb" ? "NO" : code.toUpperCase(), title: label, lang: code });
+  const a = el("a", { href: "?lang=" + code, title: label, lang: code },
+    el("span", { className: "flag", innerHTML: FLAGS[code] }), code === "nb" ? "NO" : code.toUpperCase()); // trusted static SVG
   a.onclick = ev => { if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; ev.preventDefault(); setLang(code, true); };
   langNav.append(a);
 }
