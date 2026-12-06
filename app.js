@@ -538,7 +538,7 @@ for (const [code, label] of LANGS) {
 }
 function pickLang() {
   const q = new URLSearchParams(location.search).get("lang");
-  const norm = c => { c = (c || "").toLowerCase().split("-")[0]; return c === "no" || c === "nn" ? "nb" : c; };
+  const norm = c => { c = (c || "").toLowerCase().split("-")[0]; return ["no", "nn", "da", "sv"].includes(c) ? "nb" : c; }; // Danes and Swedes read Norwegian easily
   const ok = c => typeof c === "string" && Object.hasOwn(I18N, c);
   if (ok(norm(q))) return norm(q);
   try { const s = localStorage.getItem("lang"); if (ok(s)) return s; } catch (e) {}
