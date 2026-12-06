@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sjávarföll við Ísland</title>
 <meta name="description" content="Flóð og fjara á 50 stöðum við Ísland samkvæmt sjávarfallatöflum Landhelgisgæslunnar.">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="">
 <style>
   :root {
     --bg: #f4f7f9; --card: #fff; --ink: #14212b; --muted: #55656f; --line: #d6dee3;
-    --accent: #0b5d8f; --rise: #0b6fb8; --fall: #b4530b; --area: #d9ebf6;
+    --accent: #0b5d8f; --rise: #0a5f9e; --fall: #9c4709; --area: #d9ebf6;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #0f171d; --card: #17222a; --ink: #e6edf1; --muted: #9aabb5; --line: #2c3a44;
@@ -34,12 +34,12 @@
   h3 { margin: 1rem 0 .3rem; font-size: 1.1rem; }
   .src, .muted { color: var(--muted); font-size: .92rem; }
   .top { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
-  @media (min-width: 980px) { .top { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } #map-sec { position: sticky; top: 1rem; } }
+  @media (min-width: 1150px) { .top { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } #map-sec { position: sticky; top: 1rem; } }
 
   #map { height: 520px; border-radius: 8px; border: 1px solid var(--line); }
   @media (max-width: 600px) { #map { height: 340px; } }
   .legend { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-top: .5rem; font-size: .92rem; color: var(--muted); }
-  .legend span::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .35em; vertical-align: -.05em; }
+  .legend :is(.r, .f)::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .35em; vertical-align: -.05em; }
   .legend .r::before { background: var(--rise); } .legend .f::before { background: var(--fall); }
   .leaflet-tooltip { font-size: .9rem; }
 
@@ -63,7 +63,10 @@
   .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
   .seg button:last-child { border-right: 0; }
   .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
-  .chart { overflow-x: auto; position: relative; }
+  @media (prefers-color-scheme: dark) { .seg button[aria-pressed=true] { color: #0f171d; } }
+  button:disabled { opacity: .4; cursor: default; }
+  .chart-wrap { position: relative; }
+  .chart { overflow-x: auto; }
   .chart svg { display: block; width: 100%; min-width: 560px; height: auto; touch-action: pan-x pan-y; }
   .chart .grid { stroke: var(--line); stroke-width: 1; }
   .chart .dayline { stroke: var(--muted); stroke-dasharray: 4 4; opacity: .6; }
@@ -73,6 +76,7 @@
   .chart .line { fill: none; stroke: var(--accent); stroke-width: 2.5; }
   .chart .dot { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; }
   .chart .dot.past { opacity: .5; }
+  .chart .lbl, .chart .sub { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
   .chart .lbl { fill: var(--ink); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .chart .nowline { stroke: #c0392b; stroke-width: 1.5; }
   .chart .now { fill: #c0392b; }
@@ -82,7 +86,14 @@
   table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-size: .92rem; color: var(--muted); font-weight: 600; }
-  .days td.ev { white-space: nowrap; }
+  .days td.ev, .days th { white-space: nowrap; }
+  .days th[scope=row] { font-weight: 400; color: var(--ink); font-size: 1rem; }
+  .days .mk { font-size: .75em; margin-right: .15em; }
+  .days .mk { color: var(--fall); } .days .hi .mk { color: var(--rise); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #all th[scope=row] { font-weight: 400; color: var(--ink); font-size: 1rem; }
+  #all a { color: inherit; text-decoration: none; }
+  #all a:hover, #all a:focus-visible { text-decoration: underline; }
   .days .hi { font-weight: 700; }
   .days tr.today { background: var(--area); }
   .days tr.past { opacity: .55; }
@@ -94,11 +105,16 @@
   #all .grp td { white-space: normal; }
   @media (max-width: 600px) { #all { font-size: .9rem; } #all th, #all td { padding: .3rem .3rem; } section { padding: .8rem; } main { padding: .6rem; } }
   #all .st.r { color: var(--rise); } #all .st.f { color: var(--fall); }
-  .diff td:not(:first-child), .diff th:not(:first-child) { text-align: right; }
+  .diff td:not(:first-child), .diff th:not(:first-child) { text-align: right; white-space: nowrap; }
+  .diff td[colspan] { text-align: left; white-space: normal; }
+  .diff tbody th { font-weight: 400; color: var(--ink); font-size: .95rem; }
   footer { max-width: 1200px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .9rem; }
+  footer a, #about a { color: var(--accent); }
+  #p-title:focus { outline: none; }
   @media print {
-    header, #map-sec, .controls, #all-sec, #about, footer, .chart, .pick { display: none !important; }
+    header, #map-sec, .controls, #all-sec, #about, footer, .chart-wrap, .pick, #p-now, #p-next, [data-t=chartNote] { display: none !important; }
     body { background: #fff; } section { border: 0; }
+    .days tr.past { opacity: 1; } .days tr.today { background: none; }
   }
 </style>
 </head>
@@ -125,7 +141,7 @@
         <label for="port" class="muted" data-t="place">Staður</label>
         <select id="port"></select>
       </div>
-      <h2 id="p-title">–</h2>
+      <h2 id="p-title" tabindex="-1">–</h2>
       <p class="ref muted" id="p-ref"></p>
       <p class="now-line" id="p-now"></p>
       <div class="cards" id="p-next"></div>
@@ -142,7 +158,7 @@
           <button type="button" data-days="7" aria-pressed="false">Vika</button>
         </div>
       </div>
-      <div class="chart" id="chart"></div>
+      <div class="chart-wrap"><div class="chart" id="chart"></div></div>
       <p class="src" data-t="chartNote">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT). Færðu músina eða fingurinn yfir línuritið.</p>
 
       <h3 id="m-title">Mánaðartafla</h3>
@@ -150,7 +166,7 @@
         <button type="button" id="m-prev" data-t-aria="prevMonth" aria-label="Fyrri mánuður">‹</button>
         <select id="month" data-t-aria="month" aria-label="Mánuður"></select>
         <button type="button" id="m-next" data-t-aria="nextMonth" aria-label="Næsti mánuður">›</button>
-        <button type="button" onclick="window.print()" data-t="print">Prenta</button>
+        <button type="button" id="print" data-t="print">Prenta</button>
       </div>
       <div class="wrap"><table class="days" id="m-table"></table></div>
 
@@ -173,9 +189,9 @@
     <div id="about-text"></div>
   </section>
 </main>
-<footer data-t="footer">Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © OpenStreetMap.</footer>
+<footer data-t-html="footer">Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright">þátttakendur í OpenStreetMap</a>.</footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
 <script src="data.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>

@@ -2,7 +2,14 @@
 .claude
 .wrangler
 tools
+work
+node_modules
 wrangler.jsonc
 .assetsignore
 .gitignore
+.gitattributes
 README.md
+*.pdf
+*.txt
+.env*
+.dev.vars

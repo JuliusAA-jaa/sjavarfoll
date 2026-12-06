@@ -1,4 +1,8 @@
 node_modules
 .wrangler
 .claude
+work/
 *.pdf
+*.txt
+.env*
+.dev.vars
