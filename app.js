@@ -83,7 +83,8 @@ const GROUPS = ["reykjavik", "thorlakshofn", "isafjordur", "siglufjordur", "djup
 const H9 = 9 * 3600000;
 const isGap = (a, b) => a.hi === b.hi || b.t - a.t > H9;
 // Height correction (Tafla II): interpolate between the neap and spring differences by the tidal range
-// at the main port (mean rise/fall to the neighbouring events). This reproduces LHG's worked examples.
+// at the main port (mean rise/fall to the neighbouring events). LHG gives no rule for this; the final answers
+// of its worked examples come out the same (one intermediate low water differs by 0.1 m).
 function correction(p, me, i) {
   if (p.main) return 0;
   const [sf, nf, nl, sl] = p.refMeans, d = p.d, e = me[i];
@@ -96,11 +97,18 @@ function correction(p, me, i) {
 }
 const evCache = {};
 function eventsFor(p) {
+  if (evCache[p.id]) return evCache[p.id];
   const me = MAIN_EVENTS[p.ref];
-  return evCache[p.id] ??= me.map((e, i) => ({
+  const ev = me.map((e, i) => ({
     t: e.t + p.min * MIN, hi: e.hi,
     h: p.timeOnly ? null : round1(e.h + correction(p, me, i))
   }));
+  // At extreme neaps the Tafla II differences can put a high water below the next low (e.g. Höfn).
+  // Never show a high water lower than the low waters beside it.
+  if (!p.timeOnly && !p.main) ev.forEach((e, i) => {
+    if (e.hi) for (const n of [ev[i - 1], ev[i + 1]]) if (n && !n.hi && n.h > e.h) e.h = n.h;
+  });
+  return evCache[p.id] = ev;
 }
 // Index of the first event after time t (binary search).
 function nextIndex(ev, t) {
@@ -215,7 +223,10 @@ const stepDay = (k, btn) => { setStart(S.start + k * DAY); if (btn.disabled) dat
 document.getElementById("prev").onclick = ev => stepDay(-1, ev.currentTarget);
 document.getElementById("next").onclick = ev => stepDay(1, ev.currentTarget);
 document.getElementById("today").onclick = () => setStart(dayStart(Date.now()));
-for (const b of document.querySelectorAll(".seg button")) b.onclick = () => { S.days = +b.dataset.days; setStart(S.followToday ? dayStart(Date.now()) : S.start); };
+for (const b of document.querySelectorAll(".seg button")) b.onclick = () => {
+  const follow = S.followToday; // a clamp near the end of the data must not switch following on or off
+  S.days = +b.dataset.days; setStart(follow ? dayStart(Date.now()) : S.start); S.followToday = follow;
+};
 
 function renderRange(keepChart = false) {
   if (document.activeElement !== dateIn) dateIn.value = ymd(S.start);
@@ -295,8 +306,15 @@ function drawChart(p, t0, t1, days) {
     if (v != null) svg.append(sv("circle", { cx: nx, cy: y(v), r: 6, class: "now" }));
     const right = nx > W - R - 60;
     // Put the label at the bottom when a high-water label is close by at the top.
-    const crowded = days <= 3 && inside.some(e => e.hi && Math.abs(x(e.t) - nx) < 70);
-    svg.append(sv("text", { x: nx + (right ? -8 : 8), y: crowded ? TOP + ph - 8 : TOP + 12, class: "lbl", "text-anchor": right ? "end" : "start" }, T.now));
+    // First height where the label's box does not hit a high/low water label (time + height, about ±28 px wide).
+    const w = T.now.length * 8.5, [a, b] = right ? [nx - 8 - w, nx - 8] : [nx + 8, nx + 8 + w];
+    const boxes = days > 3 ? [] : inside.map(e => {
+      const cx = x(e.t), cy = timeOnly ? y(e.hi ? 0.8 : 0.2) : y(e.h), ty = e.hi ? cy - 24 : cy + 22;
+      return [cx - 28, cx + 28, ty - 14, ty + 19];
+    });
+    const free = ly => !boxes.some(([x0, x1, y0, y1]) => x1 > a && x0 < b && y1 > ly - 14 && y0 < ly + 4);
+    const ly = [TOP + 12, TOP + ph - 8, TOP + ph / 2, TOP + ph / 4, TOP + ph * 3 / 4].find(free) ?? TOP + 12;
+    svg.append(sv("text", { x: nx + (right ? -8 : 8), y: ly, class: "lbl", "text-anchor": right ? "end" : "start" }, T.now));
   }
 
   for (const e of inside) {
@@ -333,6 +351,7 @@ function drawChart(p, t0, t1, days) {
     hit.addEventListener("pointerdown", ev2 => { chartHover = true; move(ev2); });
     hit.addEventListener("pointerenter", () => { chartHover = true; });
     hit.addEventListener("pointerleave", ev2 => { if (ev2.pointerType !== "touch") chartLeave(); });
+    hit.addEventListener("pointercancel", () => chartLeave()); // a swipe that scrolls is not a reading
   }
   box.append(svg);
 }
@@ -430,7 +449,7 @@ function renderAll() {
         el("td", { className: st.rising == null ? "st" : "st " + (st.rising ? "r" : "f"),
           title: st.rising == null ? (st.gap ? T.gap : "") : st.rising ? T.risingLong : T.fallingLong,
           textContent: st.rising == null ? "–" : (st.rising ? "↑ " : "↓ ") + (st.level != null ? num(st.level) + " m" : st.rising ? T.rising : T.falling) }),
-        ...[st.nextHi, st.nextLo].map(e => el("td", { textContent: cell(e), title: !e && st.gapAhead ? T.gap : "" })));
+        ...[st.nextHi, st.nextLo].map(e => el("td", { textContent: cell(e), title: !e && st.gapAhead ? T.gapShort : "" })));
       tr.dataset.id = p.id;
       // Ctrl/Cmd/Shift-click on the link opens a new tab as usual.
       tr.onclick = ev => { if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; ev.preventDefault(); showPort(p.id); };
@@ -451,7 +470,14 @@ let map = null, mapAttr = "";
 const markers = {};
 function initMap() {
   if (!window.L) { document.getElementById("map").textContent = T.mapFail; return; }
-  map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.25 }).fitBounds([[63.3, -24.6], [66.6, -13.4]]);
+  map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.25 });
+  // Fit all of Iceland, and fit again when the map box changes size (two-column layout, rotated tablet),
+  // until the user has moved or zoomed the map themselves.
+  let userMoved = false, fitting = false;
+  const fit = () => { fitting = true; map.fitBounds([[63.3, -24.6], [66.6, -13.4]], { animate: false }); fitting = false; };
+  fit();
+  map.on("dragstart zoomstart", () => { if (!fitting) userMoved = true; });
+  if (window.ResizeObserver) new ResizeObserver(() => { map.invalidateSize({ animate: false }); if (!userMoved) fit(); }).observe(map.getContainer());
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 13 }).addTo(map);
   for (const p of PORTS) {
     const m = L.circleMarker([p.lat, p.lon], { radius: p.main ? 9 : 6.5, weight: 2, fillOpacity: .9 }).addTo(map);
@@ -480,7 +506,8 @@ function updateMarkers() {
     m.setStyle({ fillColor: st.rising == null ? "#8a969e" : st.rising ? rise : fall, color: p === S.port ? "#111" : "#fff" });
     const nx = [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t)[0];
     m.setTooltipContent(`<b>${p.name}</b><br>${st.rising == null ? (st.gap ? T.gap : "–") : st.rising ? T.risingLong : T.fallingLong}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
-      (nx ? `<br>${nx.hi ? T.HW : T.LW} ${at(nx.t)}` : "") + (st.gapAhead && !st.gap ? `<br>${T.gapShort}` : ""));
+      (nx ? `<br>${nx.hi ? T.HW : T.LW} ${at(nx.t)}${dayStart(nx.t) !== dayStart(now) ? " (" + (dayStart(nx.t) === dayStart(now) + DAY ? T.tomorrow.toLowerCase() : T.shortDay(nx.t)) + ")" : ""}` : "") +
+      (st.gapAhead && !(st.nextHi && st.nextLo) ? `<br>${st.nextHi ? T.LW : T.HW}: ${T.gapShort.toLowerCase()}` : ""));
   }
 }
 function highlightMarker() {
@@ -494,7 +521,7 @@ function highlightMarker() {
 const langNav = document.getElementById("langs");
 for (const [code, label] of LANGS) {
   const a = el("a", { href: "?lang=" + code, textContent: code === "nb" ? "NO" : code.toUpperCase(), title: label, lang: code });
-  a.onclick = ev => { ev.preventDefault(); setLang(code, true); };
+  a.onclick = ev => { if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; ev.preventDefault(); setLang(code, true); };
   langNav.append(a);
 }
 function pickLang() {

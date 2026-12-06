@@ -102,6 +102,7 @@
   /* Phones: keep the day column in view while the month table scrolls sideways. */
   .days th[scope=row] { position: sticky; left: 0; background: var(--card); }
   .days tr.today th[scope=row] { background: var(--area); }
+  .days thead th:first-child { position: sticky; left: 0; background: var(--card); }
   #all tbody tr { cursor: pointer; }
   #all tbody tr:hover, #all tbody tr.sel { background: var(--area); }
   #all .grp td { font-weight: 700; background: var(--bg); cursor: default; }
@@ -165,7 +166,7 @@
         </div>
       </div>
       <div class="chart-wrap"><div class="chart" id="chart"></div></div>
-      <p class="src chart-note"><span data-t="chartNote">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT).</span> <span id="chart-note-hint" data-t="chartHint">Færðu músina eða fingurinn yfir línuritið.</span></p>
+      <p class="src chart-note"><span data-t="chartNote">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT).</span> <span id="chart-note-hint" data-t="chartHint">Færðu músina eða fingurinn yfir línuritið til að lesa hæðina.</span></p>
 
       <h3 id="m-title">Mánaðartafla</h3>
       <div class="controls mctl">

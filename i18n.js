@@ -39,7 +39,7 @@ const I18N = {
     nowLine: (rising, lvl) => ["Núna: ", rising ? "aðfall" : "útfall", lvl == null ? "" : ` · sjávarhæð um ${lvl} m og ${rising ? "hækkandi" : "lækkandi"}`],
     noToday: "Engin spá til fyrir daginn í dag.",
     gap: "Staðan er óviss: flóð vantar í töflur LHG um áramótin.", gapShort: "Vantar í töflur LHG",
-    osm: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">höfundar OpenStreetMap</a>', zoomIn: "Þysja inn", zoomOut: "Þysja út",
+    osm: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">þátttakendur í OpenStreetMap</a>', zoomIn: "Þysja inn", zoomOut: "Þysja út",
     nextHigh: "Næsta flóð", nextLow: "Næsta fjara",
     today: "Í dag", tomorrow: "Á morgun", yesterday: "Í gær",
     prevDay: "Fyrri dagur", nextDay: "Næsti dagur", date: "Dagsetning", daysGroup: "Fjöldi daga",
@@ -79,7 +79,7 @@ const I18N = {
       <p>Töflurnar miðast við meðalloftþrýsting. Falli loftvog um 10 hPa má búast við að sjór standi um 0,1 m hærra, og öfugt.
          Álandsvindur og lág loftvog hækka sjávarborð, frálandsvindur og há loftvog lækka það.</p>
       <p>Í Hvammsfjarðarröst gefur tafla II aðeins tímamun, svo þar eru sýndir tímar en ekki hæð.
-         Í töflum LHG vantar flóðið í Þorlákshöfn um miðnætti milli 31. desember 2026 og 1. janúar 2027, því það fellur á milli ára.</p>
+         Í töflum LHG vantar flóðið í Þorlákshöfn um miðnætti aðfaranótt 1. janúar 2027, því það fellur á milli ára.</p>
       <p><b>Ekki ætlað til siglinga.</b> Notið opinberu töflurnar á <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "og",
     footer: 'Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">þátttakendur í OpenStreetMap</a>.'
@@ -225,12 +225,12 @@ const I18N = {
     portTitle: p => "Marées à " + p.name,
     docTitle: p => "Marées à " + p.name + " – Marées en Islande",
     refMain: "Port de référence (table I).",
-    offset: min => !min ? "à la même heure qu’à" : dur(min, "h", "min") + (min < 0 ? " plus tôt qu’à" : " plus tard qu’à"),
+    offset: min => !min ? "à la même heure qu’à" : dur(min, "h", "min") + (min < 0 ? " plus tôt qu’à" : " plus tard qu’à"),
     refSecondary: (p, off) => `Port secondaire, calculé à partir de ${p.refName} avec la table II : pleines et basses mers ${off} ${p.refName}.`,
     timeOnly: "La table II ne donne ici que des différences d’heure, sans hauteurs.",
-    nowLine: (rising, lvl) => ["Maintenant : ", rising ? "marée montante" : "marée descendante", lvl == null ? "" : ` · hauteur d’environ ${lvl} m au-dessus du zéro des cartes`],
+    nowLine: (rising, lvl) => ["Maintenant : ", rising ? "marée montante" : "marée descendante", lvl == null ? "" : ` · hauteur d’environ ${lvl} m au-dessus du zéro des cartes`],
     noToday: "Pas de données de marée pour aujourd’hui.",
-    gap: "État de la marée inconnu : une pleine mer manque dans les tables officielles au changement d’année.", gapShort: "Absente des tables officielles",
+    gap: "État de la marée inconnu : il manque une pleine mer dans les tables officielles au passage de l’année.", gapShort: "Absente des tables officielles",
     osm: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d’OpenStreetMap</a>', zoomIn: "Zoom avant", zoomOut: "Zoom arrière",
     nextHigh: "Prochaine pleine mer", nextLow: "Prochaine basse mer",
     today: "Aujourd’hui", tomorrow: "Demain", yesterday: "Hier",
@@ -240,7 +240,7 @@ const I18N = {
     chartHint: "Passez la souris ou le doigt sur la courbe pour lire la hauteur.",
     noTables: "Pas de prédictions de marée pour ces jours.",
     now: "Maintenant",
-    chartAria: (p, t0, n) => `Hauteur d’eau à ${p.name} à partir du ${I18N.fr.longDay(t0).toLowerCase()}, ${n} ${n === 1 ? "jour" : "jours"}`,
+    chartAria: (p, t0, n) => `Hauteur d’eau à ${p.name} à partir du ${I18N.fr.longDay(t0).toLowerCase()}, ${n} ${n === 1 ? "jour" : "jours"}`,
     hw: "PM", lw: "BM", HW: "Pleine mer", LW: "Basse mer",
     monthTitle: (p, m) => `Tableau mensuel – ${p.name} : ${m}`,
     month: "Mois", prevMonth: "Mois précédent", nextMonth: "Mois suivant", print: "Imprimer",
@@ -249,7 +249,7 @@ const I18N = {
     table2: "Extrait de la table II",
     diffCols: ["PMVE", "PMME", "BMME", "BMVE"],
     diffColsTitle: ["Pleine mer moyenne de vives-eaux", "Pleine mer moyenne de mortes-eaux", "Basse mer moyenne de mortes-eaux", "Basse mer moyenne de vives-eaux"],
-    meanAt: (p, ref) => "Hauteurs moyennes à " + (ref ? p.refName : p.name),
+    meanAt: (p, ref) => "Hauteurs moyennes à " + (ref ? p.refName : p.name),
     diffFrom: p => "Corrections par rapport à " + p.refName,
     timeDiff: "Différence d’heure",
     timeDiffText: (p, off) => `PM et BM ${off} ${p.refName}`,

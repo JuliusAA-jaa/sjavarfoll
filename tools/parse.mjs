@@ -3,7 +3,8 @@
 //   mkdir -p work   (work/, *.pdf and *.txt are kept out of git and out of the published site)
 //   pdftotext -enc UTF-8 -table work/Sjavarfallatoflur_YYYY.pdf work/YYYY.txt   (xpdf's pdftotext, ships with Git for Windows)
 //   node tools/parse.mjs data.js work/2026.txt work/2027.txt work/YYYY.txt
-// Tafla II (secondary ports) is taken from the last file given. Check the PROBLEMS list it prints (exit code 1 if any).
+// Tafla II (secondary ports) is taken from the last file given. Check the PROBLEMS list it prints. On any problem
+// other than the known one (Þorlákshöfn, missing high water at 1 Jan 2027) it exits 1 and does not write data.js.
 import fs from "node:fs";
 
 const MONTHS = ["Janúar","Febrúar","Mars","Apríl","Maí","Júní","Júlí","Ágúst","September","Október","Nóvember","Desember"];
@@ -121,6 +122,8 @@ console.log("secondary rows:", secondary?.length, "main:", secondary?.filter(r =
 // A wrong or empty input file must not produce a data.js that breaks the site.
 if (Object.keys(data).length !== 5) problems.push("expected 5 main ports, got " + Object.keys(data).length);
 if (!secondary?.length) problems.push("no Tafla II rows found");
+// 2026/2027: 49 rows, 4 of them main ports (Þorlákshöfn has no secondary ports). A partly read table would have fewer.
+else if (secondary.length < 45 || secondary.filter(r => r.main).length !== 4) problems.push(`Tafla II: ${secondary.length} rows, ${secondary.filter(r => r.main).length} main ports`);
 console.log(problems.length ? "PROBLEMS:\n" + problems.join("\n") : "no problems");
 // The one known problem is in LHG's own tables (Þorlákshöfn, 2026/2027): a high water is missing at the year turn.
 if (problems.some(p => !p.startsWith("thorlakshofn") || !p.includes("2027-01-1 0620"))) {

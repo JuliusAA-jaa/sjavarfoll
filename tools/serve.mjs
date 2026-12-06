@@ -6,14 +6,15 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json" };
 const port = +process.argv[2] || 8790;
+const ALLOW = new Set(["index.html", "app.js", "i18n.js", "data.js"]);
 http.createServer((req, res) => {
   let rel;
   try { rel = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch { res.writeHead(400); return res.end("Bad request"); }
-  let file = path.resolve(root, "." + rel);
-  if (rel.endsWith("/")) file = path.join(file, "index.html");
-  const inside = path.relative(root, file);
-  if (inside.startsWith("..") || path.isAbsolute(inside) || /(^|[\\/])\./.test(inside) || /^(tools|work)([\\/]|$)/i.test(inside) ||
-      !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end("Not found"); }
+  // Only the files the live site publishes, and only for local pages (guards against DNS rebinding).
+  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || "")) { res.writeHead(403); return res.end("Forbidden"); }
+  const name = rel === "/" ? "index.html" : rel.slice(1);
+  if (!ALLOW.has(name)) { res.writeHead(404); return res.end("Not found"); }
+  const file = path.join(root, name);
   res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
   fs.createReadStream(file).pipe(res);
 }).listen(port, "127.0.0.1", () => console.log("http://localhost:" + port));
