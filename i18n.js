@@ -83,6 +83,7 @@ const I18N = {
       <p><b>Ekki ætlað til siglinga.</b> Notið opinberu töflurnar á <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "og",
     donate: 'Vefurinn er ókeypis og án auglýsinga. Framlög eru vel þegin: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Styrkja á Ko-fi</a>',
+    contact: '✉ Spurningar eða ábendingar? Sendu póst á <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     footer: 'Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">þátttakendur í OpenStreetMap</a>.'
   },
 
@@ -148,6 +149,7 @@ const I18N = {
       <p><b>Not for navigation.</b> Use the official tables at <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "and",
     donate: 'This site is free and ad-free. Donations are welcome: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Support on Ko-fi</a>',
+    contact: '✉ Questions or suggestions? Email <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     footer: 'Source: Icelandic Coast Guard, Hydrographic Department. Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.'
   },
 
@@ -213,6 +215,7 @@ const I18N = {
       <p><b>Nicht für die Navigation.</b> Verwenden Sie die amtlichen Tafeln auf <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "und",
     donate: 'Diese Seite ist kostenlos und werbefrei. Spenden sind willkommen: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Auf Ko-fi unterstützen</a>',
+    contact: '✉ Fragen oder Anregungen? Schreiben Sie an <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     footer: 'Quelle: Isländische Küstenwache, Abteilung für Hydrographie. Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>.'
   },
 
@@ -278,6 +281,7 @@ const I18N = {
       <p><b>Ne pas utiliser pour la navigation.</b> Utilisez les tables officielles sur <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "et",
     donate: 'Ce site est gratuit et sans publicité. Les dons sont les bienvenus : <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Soutenir sur Ko-fi</a>',
+    contact: '✉ Des questions ou des suggestions ? Écrivez à <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     footer: 'Source : Garde côtière islandaise, service hydrographique. Carte : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d’OpenStreetMap</a>.'
   },
 
@@ -343,6 +347,7 @@ const I18N = {
       <p><b>Ikke til navigasjon.</b> Bruk de offisielle tabellene på <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "og",
     donate: 'Nettstedet er gratis og reklamefritt. Bidrag mottas med takk: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Støtt på Ko-fi</a>',
+    contact: '✉ Spørsmål eller forslag? Send e-post til <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     footer: 'Kilde: Den islandske kystvakten, sjømålingsavdelingen. Kart: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragsytere</a>.'
   }
 };
