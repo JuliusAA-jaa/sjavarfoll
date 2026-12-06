@@ -1,0 +1,341 @@
+"use strict";
+// Texts for every language. Place names stay in Icelandic. Icelandic uses the inflected forms (p.on, p.refOn ...),
+// the other languages use the plain name (p.name, p.refName).
+// Nautical terms follow what sailors see in their own tide tables and pilot books.
+
+const LANGS = [
+  ["is", "Íslenska"], ["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["nb", "Norsk"]
+];
+
+const IS_WEEKDAYS = ["Sunnudagur", "Mánudagur", "Þriðjudagur", "Miðvikudagur", "Fimmtudagur", "Föstudagur", "Laugardagur"];
+const IS_WD_SHORT = ["Sun", "Mán", "Þri", "Mið", "Fim", "Fös", "Lau"];
+const IS_MONTHS = ["janúar", "febrúar", "mars", "apríl", "maí", "júní", "júlí", "ágúst", "september", "október", "nóvember", "desember"];
+
+// Duration "1 h 15 min" in each language.
+const dur = (min, h, m) => { const a = Math.abs(min), H = Math.floor(a / 60), M = a % 60; return [H ? H + " " + h : "", M ? M + " " + m : ""].filter(Boolean).join(" "); };
+
+const I18N = {
+  is: {
+    locale: "is-IS", decimal: ",", W: "V", at: "kl. ",
+    longDay: t => { const d = new Date(t); return IS_WEEKDAYS[d.getUTCDay()] + " " + d.getUTCDate() + ". " + IS_MONTHS[d.getUTCMonth()]; },
+    shortDay: t => { const d = new Date(t); return IS_WD_SHORT[d.getUTCDay()] + " " + d.getUTCDate() + "."; },
+    wd: t => IS_WD_SHORT[new Date(t).getUTCDay()],
+    monthYear: t => { const d = new Date(t); return IS_MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); },
+    siteTitle: "Sjávarföll við Ísland",
+    subtitle: n => `Flóð og fjara á ${n} stöðum samkvæmt sjávarfallatöflum Landhelgisgæslunnar`,
+    description: n => `Flóð og fjara á ${n} stöðum við Ísland samkvæmt sjávarfallatöflum Landhelgisgæslunnar.`,
+    language: "Tungumál",
+    map: "Kort", mapAria: "Kort af höfnum. Veldu stað með því að smella á punkt.", mapFail: "Kortið náði ekki að hlaðast.",
+    rising: "aðfall", falling: "útfall", risingLong: "Aðfall (hækkandi)", fallingLong: "Útfall (lækkandi)", mainDots: "Stærri punktar: aðalhafnir",
+    place: "Staður",
+    portTitle: p => "Flóð og fjara " + p.on,
+    docTitle: p => "Sjávarföll " + p.on,
+    refMain: "Aðalhöfn í töflu I.",
+    offset: min => !min ? "á sama tíma og" : dur(min, "klst.", "mín.") + (min < 0 ? " fyrr en" : " síðar en"),
+    refSecondary: (p, off) => `Reiknað frá ${p.refFrom} með töflu II: flóð og fjara ${off} ${p.refOn}.`,
+    timeOnly: "Tafla II gefur aðeins tímamun hér, ekki hæð.",
+    nowLine: (rising, lvl) => ["Núna: ", rising ? "aðfall" : "útfall", lvl == null ? "" : ` · sjávarhæð um ${lvl} m og ${rising ? "hækkandi" : "lækkandi"}`],
+    noToday: "Engin spá til fyrir daginn í dag.",
+    nextHigh: "Næsta flóð", nextLow: "Næsta fjara",
+    today: "Í dag", tomorrow: "Á morgun", yesterday: "Í gær",
+    prevDay: "Fyrri dagur", nextDay: "Næsti dagur", date: "Dagur", daysGroup: "Fjöldi daga",
+    days: ["1 dagur", "2 dagar", "3 dagar", "Vika"],
+    chartNote: "Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT). Færðu músina eða fingurinn yfir línuritið.",
+    noTables: "Engar töflur til fyrir þessa daga.",
+    now: "Núna",
+    chartAria: (p, t0, n) => `Sjávarhæð ${p.on} frá ${I18N.is.longDay(t0)}, ${n} ${n === 1 ? "dagur" : "dagar"}`,
+    hw: "flóð", lw: "fjara", HW: "Flóð", LW: "Fjara",
+    monthTitle: (p, m) => `Mánaðartafla ${p.on}: ${m}`,
+    month: "Mánuður", prevMonth: "Fyrri mánuður", nextMonth: "Næsti mánuður", print: "Prenta",
+    dayCol: "Dagur", evCol: "Tími · hæð",
+    monthAria: p => `Flóð (feitletrað) og fjara ${p.on}, hæð í metrum`,
+    table2: "Úr töflu II",
+    diffCols: ["Stórstr.-flóð", "Smástr.-flóð", "Smástr.-fjara", "Stórstr.-fjara"],
+    diffColsTitle: ["Meðalstórstraumsflóð", "Meðalsmástraumsflóð", "Meðalsmástraumsfjara", "Meðalstórstraumsfjara"],
+    meanAt: (p, ref) => "Meðalhæð " + (ref ? p.refOn : p.on),
+    diffFrom: p => "Hæðarmunur frá " + p.refFrom,
+    timeDiff: "Tímamunur",
+    timeDiffText: (p, off) => `Flóð og fjara ${off} ${p.refOn}`,
+    thorNote: "Þorlákshöfn er aðalhöfn án aukahafna í töflu II.",
+    allTitle: "Allt landið núna",
+    allCols: ["Staður", "Núna", "Næsta flóð", "Næsta fjara"],
+    allTime: (day, time) => `Staðan ${day.toLowerCase()} kl. ${time}. ↑ aðfall, ↓ útfall. Smelltu á stað til að sjá nánar.`,
+    groups: {
+      reykjavik: "Suðvesturland og Vesturland (miðað við Reykjavík)", thorlakshofn: "Suðurland",
+      isafjordur: "Vestfirðir (miðað við Ísafjörð)", siglufjordur: "Norðurland (miðað við Siglufjörð)", djupivogur: "Austurland (miðað við Djúpavog)"
+    },
+    aboutTitle: "Um gögnin",
+    about: (years) => `
+      <p>Allar tölur koma úr <b>Sjávarfallatöflum Landhelgisgæslu Íslands</b> fyrir ${years}.
+         Tafla I gefur tíma og hæð flóðs og fjöru alla daga ársins í fimm aðalhöfnum: Reykjavík, Ísafirði, Siglufirði, Djúpavogi og Þorlákshöfn.
+         Tafla II gefur tíma- og hæðarmun aukahafna frá aðalhöfn. Hæð í aukahöfn er reiknuð með því að brúa milli munar í stórstreymi og smástreymi eftir hæðinni í aðalhöfninni.</p>
+      <p>Línuritið fylgir hálfri kósínusbylgju milli flóðs og fjöru, sömu reglu og Tafla III byggir á.
+         Taflan fyrir aukahafnir byggir á færri athugunum og er ekki jafn nákvæm og Tafla I.</p>
+      <p>Töflurnar miðast við meðalloftþrýsting. Falli loftvog um 10 hPa má búast við að sjór standi um 0,1 m hærra, og öfugt.
+         Álandsvindur og lág loftvog hækka sjávarborð, frálandsvindur og há loftvog lækka það.</p>
+      <p>Í Hvammsfjarðarröst gefur Tafla II aðeins tímamun, svo þar eru sýndir tímar en ekki hæð.
+         Í töflum LHG vantar flóðið í Þorlákshöfn um miðnætti 31. desember 2026, því það fellur á milli ára.</p>
+      <p><b>Ekki ætlað til siglinga.</b> Notið opinberu töflurnar á <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
+    and: "og",
+    footer: "Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © OpenStreetMap."
+  },
+
+  en: {
+    locale: "en-GB", decimal: ".", W: "W", at: "",
+    siteTitle: "Tides of Iceland",
+    subtitle: n => `High and low water at ${n} places, from the Icelandic Coast Guard tide tables`,
+    description: n => `High and low water at ${n} places around Iceland, from the Icelandic Coast Guard tide tables.`,
+    language: "Language",
+    map: "Map", mapAria: "Map of the ports. Click a dot to choose a place.", mapFail: "The map could not be loaded.",
+    rising: "rising", falling: "falling", risingLong: "Rising (flood)", fallingLong: "Falling (ebb)", mainDots: "Larger dots: standard ports",
+    place: "Place",
+    portTitle: p => "Tides at " + p.name,
+    docTitle: p => "Tides at " + p.name + " – Tides of Iceland",
+    refMain: "Standard port (Table I).",
+    offset: min => !min ? "at the same time as at" : dur(min, "h", "min") + (min < 0 ? " earlier than at" : " later than at"),
+    refSecondary: (p, off) => `Secondary port, computed from ${p.refName} with Table II: high and low water ${off} ${p.refName}.`,
+    timeOnly: "Table II gives only time differences here, no heights.",
+    nowLine: (rising, lvl) => ["Now: ", rising ? "rising (flood)" : "falling (ebb)", lvl == null ? "" : ` · height about ${lvl} m above chart datum`],
+    noToday: "No tide data for today.",
+    nextHigh: "Next high water", nextLow: "Next low water",
+    today: "Today", tomorrow: "Tomorrow", yesterday: "Yesterday",
+    prevDay: "Previous day", nextDay: "Next day", date: "Date", daysGroup: "Number of days",
+    days: ["1 day", "2 days", "3 days", "Week"],
+    chartNote: "Heights in metres above chart datum (close to mean low water springs). Times are Icelandic time: UTC, no daylight saving. Move the mouse or a finger over the curve to read the height.",
+    noTables: "No tide tables for these days.",
+    now: "Now",
+    chartAria: (p, t0, n) => `Tide height at ${p.name} from ${I18N.en.longDay(t0)}, ${n} ${n === 1 ? "day" : "days"}`,
+    hw: "HW", lw: "LW", HW: "High water", LW: "Low water",
+    monthTitle: (p, m) => `Monthly table for ${p.name}: ${m}`,
+    month: "Month", prevMonth: "Previous month", nextMonth: "Next month", print: "Print",
+    dayCol: "Day", evCol: "Time · height",
+    monthAria: p => `High water (bold) and low water at ${p.name}, heights in metres`,
+    table2: "From Table II",
+    diffCols: ["MHWS", "MHWN", "MLWN", "MLWS"],
+    diffColsTitle: ["Mean high water springs", "Mean high water neaps", "Mean low water neaps", "Mean low water springs"],
+    meanAt: (p, ref) => "Mean heights at " + (ref ? p.refName : p.name),
+    diffFrom: p => "Height differences from " + p.refName,
+    timeDiff: "Time difference",
+    timeDiffText: (p, off) => `HW and LW ${off} ${p.refName}`,
+    thorNote: "Þorlákshöfn is a standard port with no secondary ports in Table II.",
+    allTitle: "All of Iceland now",
+    allCols: ["Place", "Now", "Next HW", "Next LW"],
+    allTime: (day, time) => `As of ${day}, ${time}. ↑ rising, ↓ falling. Click a place for details.`,
+    groups: {
+      reykjavik: "South-west and west (from Reykjavík)", thorlakshofn: "South",
+      isafjordur: "Westfjords (from Ísafjörður)", siglufjordur: "North (from Siglufjörður)", djupivogur: "East (from Djúpivogur)"
+    },
+    aboutTitle: "About the data",
+    about: (years) => `
+      <p>All figures come from the <b>tide tables of the Icelandic Coast Guard</b> (Landhelgisgæsla Íslands) for ${years}.
+         Table I gives the times and heights of high and low water for every day of the year at five standard ports: Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur and Þorlákshöfn.
+         Table II gives time and height differences for secondary ports. Heights at a secondary port are interpolated between the spring and neap differences according to the height at the standard port.</p>
+      <p>The curve follows a half cosine between high and low water, the same rule as Table III.
+         Secondary port predictions rest on fewer observations and are less accurate than Table I.</p>
+      <p>The tables assume average air pressure. A pressure fall of 10 hPa raises the sea level by about 0.1 m, and the reverse.
+         Onshore wind and low pressure raise the water; offshore wind and high pressure lower it.</p>
+      <p>For Hvammsfjarðarröst Table II gives only a time difference, so times are shown without heights.
+         The official tables lack the high water at Þorlákshöfn around midnight on 31 December 2026, as it falls between the two years.</p>
+      <p><b>Not for navigation.</b> Use the official tables at <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
+    and: "and",
+    footer: "Source: Icelandic Coast Guard, Hydrographic Department. Map: © OpenStreetMap."
+  },
+
+  de: {
+    locale: "de-DE", decimal: ",", W: "W", at: "",
+    siteTitle: "Gezeiten in Island",
+    subtitle: n => `Hoch- und Niedrigwasser an ${n} Orten nach den Gezeitentafeln der isländischen Küstenwache`,
+    description: n => `Hoch- und Niedrigwasser an ${n} Orten in Island nach den Gezeitentafeln der isländischen Küstenwache.`,
+    language: "Sprache",
+    map: "Karte", mapAria: "Karte der Häfen. Klicken Sie auf einen Punkt, um einen Ort zu wählen.", mapFail: "Die Karte konnte nicht geladen werden.",
+    rising: "steigend", falling: "fallend", risingLong: "Steigend (Flut)", fallingLong: "Fallend (Ebbe)", mainDots: "Größere Punkte: Bezugsorte",
+    place: "Ort",
+    portTitle: p => "Gezeiten in " + p.name,
+    docTitle: p => "Gezeiten in " + p.name + " – Gezeiten in Island",
+    refMain: "Bezugsort (Tafel I).",
+    offset: min => !min ? "zur selben Zeit wie in" : dur(min, "Std.", "Min.") + (min < 0 ? " früher als in" : " später als in"),
+    refSecondary: (p, off) => `Anschlussort, berechnet aus ${p.refName} mit Tafel II: Hoch- und Niedrigwasser ${off} ${p.refName}.`,
+    timeOnly: "Tafel II gibt hier nur Zeitunterschiede an, keine Höhen.",
+    nowLine: (rising, lvl) => ["Jetzt: ", rising ? "steigend (Flut)" : "fallend (Ebbe)", lvl == null ? "" : ` · Wasserstand etwa ${lvl} m über Kartennull`],
+    noToday: "Keine Gezeitendaten für heute.",
+    nextHigh: "Nächstes Hochwasser", nextLow: "Nächstes Niedrigwasser",
+    today: "Heute", tomorrow: "Morgen", yesterday: "Gestern",
+    prevDay: "Vorheriger Tag", nextDay: "Nächster Tag", date: "Datum", daysGroup: "Anzahl der Tage",
+    days: ["1 Tag", "2 Tage", "3 Tage", "Woche"],
+    chartNote: "Höhen in Metern über Kartennull (nahe dem mittleren Springniedrigwasser). Zeiten in isländischer Zeit: UTC, keine Sommerzeit. Maus oder Finger über die Kurve bewegen, um die Höhe abzulesen.",
+    noTables: "Keine Gezeitentafeln für diese Tage.",
+    now: "Jetzt",
+    chartAria: (p, t0, n) => `Wasserstand in ${p.name} ab ${I18N.de.longDay(t0)}, ${n} ${n === 1 ? "Tag" : "Tage"}`,
+    hw: "HW", lw: "NW", HW: "Hochwasser", LW: "Niedrigwasser",
+    monthTitle: (p, m) => `Monatstabelle ${p.name}: ${m}`,
+    month: "Monat", prevMonth: "Vorheriger Monat", nextMonth: "Nächster Monat", print: "Drucken",
+    dayCol: "Tag", evCol: "Zeit · Höhe",
+    monthAria: p => `Hochwasser (fett) und Niedrigwasser in ${p.name}, Höhen in Metern`,
+    table2: "Aus Tafel II",
+    diffCols: ["MSpHW", "MNpHW", "MNpNW", "MSpNW"],
+    diffColsTitle: ["Mittleres Springhochwasser", "Mittleres Nipphochwasser", "Mittleres Nippniedrigwasser", "Mittleres Springniedrigwasser"],
+    meanAt: (p, ref) => "Mittlere Höhen in " + (ref ? p.refName : p.name),
+    diffFrom: p => "Höhenunterschied zu " + p.refName,
+    timeDiff: "Zeitunterschied",
+    timeDiffText: (p, off) => `HW und NW ${off} ${p.refName}`,
+    thorNote: "Þorlákshöfn ist ein Bezugsort ohne Anschlussorte in Tafel II.",
+    allTitle: "Ganz Island jetzt",
+    allCols: ["Ort", "Jetzt", "Nächstes HW", "Nächstes NW"],
+    allTime: (day, time) => `Stand: ${day}, ${time} Uhr. ↑ steigend, ↓ fallend. Klicken Sie auf einen Ort für Details.`,
+    groups: {
+      reykjavik: "Südwesten und Westen (bezogen auf Reykjavík)", thorlakshofn: "Süden",
+      isafjordur: "Westfjorde (bezogen auf Ísafjörður)", siglufjordur: "Norden (bezogen auf Siglufjörður)", djupivogur: "Osten (bezogen auf Djúpivogur)"
+    },
+    aboutTitle: "Über die Daten",
+    about: (years) => `
+      <p>Alle Werte stammen aus den <b>Gezeitentafeln der isländischen Küstenwache</b> (Landhelgisgæsla Íslands) für ${years}.
+         Tafel I enthält Zeiten und Höhen von Hoch- und Niedrigwasser für jeden Tag des Jahres an fünf Bezugsorten: Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur und Þorlákshöfn.
+         Tafel II enthält die Zeit- und Höhenunterschiede der Anschlussorte. Die Höhen dort werden je nach Höhe am Bezugsort zwischen den Spring- und Nippwerten interpoliert.</p>
+      <p>Die Kurve folgt einer halben Kosinuswelle zwischen Hoch- und Niedrigwasser, nach derselben Regel wie Tafel III.
+         Die Werte für Anschlussorte beruhen auf weniger Beobachtungen und sind ungenauer als Tafel I.</p>
+      <p>Die Tafeln gelten für mittleren Luftdruck. Fällt der Luftdruck um 10 hPa, steigt der Wasserstand um etwa 0,1 m, und umgekehrt.
+         Auflandiger Wind und tiefer Luftdruck erhöhen den Wasserstand, ablandiger Wind und hoher Luftdruck senken ihn.</p>
+      <p>Für Hvammsfjarðarröst gibt Tafel II nur einen Zeitunterschied an, daher werden dort Zeiten ohne Höhen gezeigt.
+         In den amtlichen Tafeln fehlt das Hochwasser in Þorlákshöfn um Mitternacht am 31. Dezember 2026, da es zwischen die beiden Jahre fällt.</p>
+      <p><b>Nicht für die Navigation.</b> Verwenden Sie die amtlichen Tafeln auf <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
+    and: "und",
+    footer: "Quelle: Isländische Küstenwache, Abteilung für Hydrographie. Karte: © OpenStreetMap."
+  },
+
+  fr: {
+    locale: "fr-FR", decimal: ",", W: "O", at: "",
+    siteTitle: "Marées en Islande",
+    subtitle: n => `Pleines et basses mers en ${n} lieux, d’après l’annuaire des marées de la Garde côtière islandaise`,
+    description: n => `Pleines et basses mers en ${n} lieux d’Islande, d’après l’annuaire des marées de la Garde côtière islandaise.`,
+    language: "Langue",
+    map: "Carte", mapAria: "Carte des ports. Cliquez sur un point pour choisir un lieu.", mapFail: "La carte n’a pas pu être chargée.",
+    rising: "montante", falling: "descendante", risingLong: "Marée montante (flot)", fallingLong: "Marée descendante (jusant)", mainDots: "Points plus grands : ports de référence",
+    place: "Lieu",
+    portTitle: p => "Marées à " + p.name,
+    docTitle: p => "Marées à " + p.name + " – Marées en Islande",
+    refMain: "Port de référence (table I).",
+    offset: min => !min ? "à la même heure qu’à" : dur(min, "h", "min") + (min < 0 ? " plus tôt qu’à" : " plus tard qu’à"),
+    refSecondary: (p, off) => `Port secondaire, calculé à partir de ${p.refName} avec la table II : pleines et basses mers ${off} ${p.refName}.`,
+    timeOnly: "La table II ne donne ici que des différences d’heure, sans hauteurs.",
+    nowLine: (rising, lvl) => ["Maintenant : ", rising ? "marée montante" : "marée descendante", lvl == null ? "" : ` · hauteur d’environ ${lvl} m au-dessus du zéro des cartes`],
+    noToday: "Pas de données de marée pour aujourd’hui.",
+    nextHigh: "Prochaine pleine mer", nextLow: "Prochaine basse mer",
+    today: "Aujourd’hui", tomorrow: "Demain", yesterday: "Hier",
+    prevDay: "Jour précédent", nextDay: "Jour suivant", date: "Date", daysGroup: "Nombre de jours",
+    days: ["1 jour", "2 jours", "3 jours", "Semaine"],
+    chartNote: "Hauteurs en mètres au-dessus du zéro des cartes (proche des basses mers moyennes de vives-eaux). Heures en heure islandaise : UTC, sans heure d’été. Passez la souris ou le doigt sur la courbe pour lire la hauteur.",
+    noTables: "Pas d’annuaire pour ces jours.",
+    now: "Maintenant",
+    chartAria: (p, t0, n) => `Hauteur d’eau à ${p.name} à partir du ${I18N.fr.longDay(t0)}, ${n} ${n === 1 ? "jour" : "jours"}`,
+    hw: "PM", lw: "BM", HW: "Pleine mer", LW: "Basse mer",
+    monthTitle: (p, m) => `Tableau mensuel – ${p.name} : ${m}`,
+    month: "Mois", prevMonth: "Mois précédent", nextMonth: "Mois suivant", print: "Imprimer",
+    dayCol: "Jour", evCol: "Heure · hauteur",
+    monthAria: p => `Pleines mers (en gras) et basses mers à ${p.name}, hauteurs en mètres`,
+    table2: "Extrait de la table II",
+    diffCols: ["PMVE", "PMME", "BMME", "BMVE"],
+    diffColsTitle: ["Pleine mer moyenne de vives-eaux", "Pleine mer moyenne de mortes-eaux", "Basse mer moyenne de mortes-eaux", "Basse mer moyenne de vives-eaux"],
+    meanAt: (p, ref) => "Hauteurs moyennes à " + (ref ? p.refName : p.name),
+    diffFrom: p => "Corrections par rapport à " + p.refName,
+    timeDiff: "Différence d’heure",
+    timeDiffText: (p, off) => `PM et BM ${off} ${p.refName}`,
+    thorNote: "Þorlákshöfn est un port de référence sans port secondaire dans la table II.",
+    allTitle: "Toute l’Islande maintenant",
+    allCols: ["Lieu", "Maintenant", "Prochaine PM", "Prochaine BM"],
+    allTime: (day, time) => `Situation du ${day.toLowerCase()} à ${time}. ↑ montante, ↓ descendante. Cliquez sur un lieu pour le détail.`,
+    groups: {
+      reykjavik: "Sud-ouest et ouest (rattachés à Reykjavík)", thorlakshofn: "Sud",
+      isafjordur: "Fjords de l’Ouest (rattachés à Ísafjörður)", siglufjordur: "Nord (rattachés à Siglufjörður)", djupivogur: "Est (rattachés à Djúpivogur)"
+    },
+    aboutTitle: "À propos des données",
+    about: (years) => `
+      <p>Toutes les valeurs proviennent de l’<b>annuaire des marées de la Garde côtière islandaise</b> (Landhelgisgæsla Íslands) pour ${years}.
+         La table I donne les heures et hauteurs des pleines et basses mers pour chaque jour de l’année dans cinq ports de référence : Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur et Þorlákshöfn.
+         La table II donne les différences d’heure et de hauteur des ports secondaires. Les hauteurs y sont interpolées entre les corrections de vives-eaux et de mortes-eaux selon la hauteur au port de référence.</p>
+      <p>La courbe suit une demi-sinusoïde entre pleine et basse mer, selon la même règle que la table III.
+         Les prédictions des ports secondaires reposent sur moins d’observations et sont moins précises que la table I.</p>
+      <p>Les tables supposent une pression atmosphérique moyenne. Une baisse de 10 hPa élève le niveau de la mer d’environ 0,1 m, et inversement.
+         Le vent de mer et une basse pression font monter l’eau ; le vent de terre et une haute pression la font baisser.</p>
+      <p>Pour Hvammsfjarðarröst, la table II ne donne qu’une différence d’heure : les heures y sont donc affichées sans hauteurs.
+         Dans les tables officielles, la pleine mer de Þorlákshöfn vers minuit le 31 décembre 2026 manque, car elle tombe entre les deux années.</p>
+      <p><b>Ne pas utiliser pour la navigation.</b> Utilisez les tables officielles sur <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
+    and: "et",
+    footer: "Source : Garde côtière islandaise, service hydrographique. Carte : © OpenStreetMap."
+  },
+
+  nb: {
+    locale: "nb-NO", decimal: ",", W: "V", at: "kl. ",
+    siteTitle: "Tidevann på Island",
+    subtitle: n => `Høyvann og lavvann på ${n} steder, fra tidevannstabellene til den islandske kystvakten`,
+    description: n => `Høyvann og lavvann på ${n} steder rundt Island, fra tidevannstabellene til den islandske kystvakten.`,
+    language: "Språk",
+    map: "Kart", mapAria: "Kart over havnene. Klikk på en prikk for å velge et sted.", mapFail: "Kartet kunne ikke lastes.",
+    rising: "stigende", falling: "synkende", risingLong: "Stigende (flo)", fallingLong: "Synkende (fjære)", mainDots: "Større prikker: standardhavner",
+    place: "Sted",
+    portTitle: p => "Tidevann i " + p.name,
+    docTitle: p => "Tidevann i " + p.name + " – Tidevann på Island",
+    refMain: "Standardhavn (tabell I).",
+    offset: min => !min ? "samtidig som i" : dur(min, "t", "min") + (min < 0 ? " tidligere enn i" : " senere enn i"),
+    refSecondary: (p, off) => `Sekundærhavn, beregnet fra ${p.refName} med tabell II: høyvann og lavvann ${off} ${p.refName}.`,
+    timeOnly: "Tabell II gir bare tidsforskjell her, ikke høyde.",
+    nowLine: (rising, lvl) => ["Nå: ", rising ? "stigende (flo)" : "synkende (fjære)", lvl == null ? "" : ` · vannstand omtrent ${lvl} m over sjøkartnull`],
+    noToday: "Ingen tidevannsdata for i dag.",
+    nextHigh: "Neste høyvann", nextLow: "Neste lavvann",
+    today: "I dag", tomorrow: "I morgen", yesterday: "I går",
+    prevDay: "Forrige dag", nextDay: "Neste dag", date: "Dato", daysGroup: "Antall dager",
+    days: ["1 dag", "2 dager", "3 dager", "Uke"],
+    chartNote: "Høyder i meter over sjøkartnull (nær middel springlavvann). Tidene er islandsk tid: UTC, ingen sommertid. Beveg musen eller fingeren over kurven for å lese høyden.",
+    noTables: "Ingen tidevannstabeller for disse dagene.",
+    now: "Nå",
+    chartAria: (p, t0, n) => `Vannstand i ${p.name} fra ${I18N.nb.longDay(t0)}, ${n} ${n === 1 ? "dag" : "dager"}`,
+    hw: "HV", lw: "LV", HW: "Høyvann", LW: "Lavvann",
+    monthTitle: (p, m) => `Månedstabell for ${p.name}: ${m}`,
+    month: "Måned", prevMonth: "Forrige måned", nextMonth: "Neste måned", print: "Skriv ut",
+    dayCol: "Dag", evCol: "Tid · høyde",
+    monthAria: p => `Høyvann (uthevet) og lavvann i ${p.name}, høyder i meter`,
+    table2: "Fra tabell II",
+    diffCols: ["Spring HV", "Nipp HV", "Nipp LV", "Spring LV"],
+    diffColsTitle: ["Middel springhøyvann", "Middel nipphøyvann", "Middel nipplavvann", "Middel springlavvann"],
+    meanAt: (p, ref) => "Middelhøyder i " + (ref ? p.refName : p.name),
+    diffFrom: p => "Høydeforskjell fra " + p.refName,
+    timeDiff: "Tidsforskjell",
+    timeDiffText: (p, off) => `HV og LV ${off} ${p.refName}`,
+    thorNote: "Þorlákshöfn er en standardhavn uten sekundærhavner i tabell II.",
+    allTitle: "Hele Island nå",
+    allCols: ["Sted", "Nå", "Neste HV", "Neste LV"],
+    allTime: (day, time) => `Status ${day.toLowerCase()} kl. ${time}. ↑ stigende, ↓ synkende. Klikk på et sted for detaljer.`,
+    groups: {
+      reykjavik: "Sørvest og vest (fra Reykjavík)", thorlakshofn: "Sør",
+      isafjordur: "Vestfjordene (fra Ísafjörður)", siglufjordur: "Nord (fra Siglufjörður)", djupivogur: "Øst (fra Djúpivogur)"
+    },
+    aboutTitle: "Om dataene",
+    about: (years) => `
+      <p>Alle tall kommer fra <b>tidevannstabellene til den islandske kystvakten</b> (Landhelgisgæsla Íslands) for ${years}.
+         Tabell I gir tid og høyde for høyvann og lavvann hver dag i året i fem standardhavner: Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur og Þorlákshöfn.
+         Tabell II gir tids- og høydeforskjell for sekundærhavner. Høyden der interpoleres mellom spring- og nippforskjellen etter høyden i standardhavnen.</p>
+      <p>Kurven følger en halv cosinusbølge mellom høyvann og lavvann, etter samme regel som tabell III.
+         Tallene for sekundærhavner bygger på færre observasjoner og er mindre nøyaktige enn tabell I.</p>
+      <p>Tabellene gjelder for middels lufttrykk. Faller lufttrykket 10 hPa, stiger vannstanden omtrent 0,1 m, og omvendt.
+         Pålandsvind og lavtrykk hever vannstanden; fralandsvind og høytrykk senker den.</p>
+      <p>For Hvammsfjarðarröst gir tabell II bare tidsforskjell, så der vises tider uten høyder.
+         I de offisielle tabellene mangler høyvannet i Þorlákshöfn rundt midnatt 31. desember 2026, fordi det faller mellom de to årene.</p>
+      <p><b>Ikke til navigasjon.</b> Bruk de offisielle tabellene på <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
+    and: "og",
+    footer: "Kilde: Den islandske kystvakten, sjømålingsavdelingen. Kart: © OpenStreetMap."
+  }
+};
+
+// Date helpers for the languages that use the browser's own names (all but Icelandic).
+for (const [code, T] of Object.entries(I18N)) {
+  if (T.longDay) continue;
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const f = o => new Intl.DateTimeFormat(T.locale, { timeZone: "UTC", ...o });
+  const fLong = f({ weekday: "long", day: "numeric", month: "long" });
+  const fShort = f({ weekday: "short", day: "numeric" });
+  const fWd = f({ weekday: "short" });
+  const fMonth = f({ month: "long", year: "numeric" });
+  T.longDay = t => cap(fLong.format(t));
+  T.shortDay = t => cap(fShort.format(t));
+  T.wd = t => cap(fWd.format(t));
+  T.monthYear = t => fMonth.format(t);
+}

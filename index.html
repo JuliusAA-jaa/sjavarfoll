@@ -20,6 +20,13 @@
   header { background: var(--accent); color: #fff; padding: 1.2rem 1rem 1rem; }
   @media (prefers-color-scheme: dark) { header { background: #123247; } }
   header h1 { margin: 0; font-size: 1.8rem; }
+  .head { max-width: 1200px; margin: 0 auto; display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+  .langs { display: flex; gap: .3rem; flex-wrap: wrap; }
+  .langs a { color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: .15rem .5rem; font-size: .92rem; font-weight: 600; }
+  .langs a:hover { background: rgba(255,255,255,.15); }
+  .langs a[aria-current=true] { background: #fff; color: var(--accent); }
+  @media (prefers-color-scheme: dark) { .langs a[aria-current=true] { color: #123247; } }
+  .langs a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   header p { margin: .2rem 0 0; opacity: .9; }
   main { max-width: 1200px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
   section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; min-width: 0; }
@@ -97,20 +104,25 @@
 </head>
 <body>
 <header>
-  <h1>Sjávarföll við Ísland</h1>
-  <p>Flóð og fjara á <span id="n-ports">50</span> stöðum samkvæmt sjávarfallatöflum Landhelgisgæslunnar</p>
+  <div class="head">
+    <div>
+      <h1 data-t="siteTitle">Sjávarföll við Ísland</h1>
+      <p id="subtitle">Flóð og fjara á 50 stöðum samkvæmt sjávarfallatöflum Landhelgisgæslunnar</p>
+    </div>
+    <nav class="langs" id="langs" aria-label="Tungumál / Language"></nav>
+  </div>
 </header>
 <main>
   <div class="top">
     <section id="map-sec">
-      <h2>Kort</h2>
-      <div id="map" role="region" aria-label="Kort af höfnum. Veldu stað með því að smella á punkt."></div>
-      <div class="legend"><span class="r">Aðfall (hækkandi)</span><span class="f">Útfall (lækkandi)</span><span>Stærri punktar: aðalhafnir</span></div>
+      <h2 data-t="map">Kort</h2>
+      <div id="map" role="region" data-t-aria="mapAria" aria-label="Kort af höfnum. Veldu stað með því að smella á punkt."></div>
+      <div class="legend"><span class="r" data-t="risingLong">Aðfall (hækkandi)</span><span class="f" data-t="fallingLong">Útfall (lækkandi)</span><span data-t="mainDots">Stærri punktar: aðalhafnir</span></div>
     </section>
 
     <section id="detail">
       <div class="pick">
-        <label for="port" class="muted">Staður</label>
+        <label for="port" class="muted" data-t="place">Staður</label>
         <select id="port"></select>
       </div>
       <h2 id="p-title">–</h2>
@@ -119,11 +131,11 @@
       <div class="cards" id="p-next"></div>
 
       <div class="controls">
-        <button type="button" id="prev" aria-label="Fyrri dagur">‹</button>
-        <input type="date" id="date" aria-label="Dagur">
-        <button type="button" id="next" aria-label="Næsti dagur">›</button>
-        <button type="button" id="today">Í dag</button>
-        <div class="seg" role="group" aria-label="Fjöldi daga">
+        <button type="button" id="prev" data-t-aria="prevDay" aria-label="Fyrri dagur">‹</button>
+        <input type="date" id="date" data-t-aria="date" aria-label="Dagur">
+        <button type="button" id="next" data-t-aria="nextDay" aria-label="Næsti dagur">›</button>
+        <button type="button" id="today" data-t="today">Í dag</button>
+        <div class="seg" role="group" data-t-aria="daysGroup" aria-label="Fjöldi daga">
           <button type="button" data-days="1" aria-pressed="false">1 dagur</button>
           <button type="button" data-days="2" aria-pressed="true">2 dagar</button>
           <button type="button" data-days="3" aria-pressed="false">3 dagar</button>
@@ -131,49 +143,41 @@
         </div>
       </div>
       <div class="chart" id="chart"></div>
-      <p class="src">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT). Færðu músina eða fingurinn yfir línuritið.</p>
+      <p class="src" data-t="chartNote">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT). Færðu músina eða fingurinn yfir línuritið.</p>
 
       <h3 id="m-title">Mánaðartafla</h3>
       <div class="controls" style="margin-top:0">
-        <button type="button" id="m-prev" aria-label="Fyrri mánuður">‹</button>
-        <select id="month" aria-label="Mánuður"></select>
-        <button type="button" id="m-next" aria-label="Næsti mánuður">›</button>
-        <button type="button" onclick="window.print()">Prenta</button>
+        <button type="button" id="m-prev" data-t-aria="prevMonth" aria-label="Fyrri mánuður">‹</button>
+        <select id="month" data-t-aria="month" aria-label="Mánuður"></select>
+        <button type="button" id="m-next" data-t-aria="nextMonth" aria-label="Næsti mánuður">›</button>
+        <button type="button" onclick="window.print()" data-t="print">Prenta</button>
       </div>
       <div class="wrap"><table class="days" id="m-table"></table></div>
 
-      <h3>Úr töflu II</h3>
+      <h3 data-t="table2">Úr töflu II</h3>
       <div class="wrap"><table class="diff" id="p-diff"></table></div>
     </section>
   </div>
 
   <section id="all-sec">
-    <h2>Allt landið núna</h2>
+    <h2 data-t="allTitle">Allt landið núna</h2>
     <p class="src" id="all-time"></p>
     <div class="wrap"><table id="all">
-      <thead><tr><th>Staður</th><th>Núna</th><th>Næsta flóð</th><th>Næsta fjara</th></tr></thead>
+      <thead><tr id="all-head"><th>Staður</th><th>Núna</th><th>Næsta flóð</th><th>Næsta fjara</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </section>
 
   <section id="about">
-    <h2>Um gögnin</h2>
-    <p>Allar tölur koma úr <b>Sjávarfallatöflum Landhelgisgæslu Íslands</b> fyrir <span id="years">2026 og 2027</span>.
-       Tafla I gefur tíma og hæð flóðs og fjöru alla daga ársins í fimm aðalhöfnum: Reykjavík, Ísafirði, Siglufirði, Djúpavogi og Þorlákshöfn.
-       Tafla II gefur tíma- og hæðarmun aukahafna frá aðalhöfn. Hæð í aukahöfn er reiknuð með því að brúa milli munar í stórstreymi og smástreymi eftir hæðinni í aðalhöfninni.</p>
-    <p>Línuritið fylgir hálfri kósínusbylgju milli flóðs og fjöru, sömu reglu og Tafla III byggir á.
-       Taflan fyrir aukahafnir byggir á færri athugunum og er ekki jafn nákvæm og Tafla I.</p>
-    <p>Töflurnar miðast við meðalloftþrýsting. Falli loftvog um 10 hPa má búast við að sjór standi um 0,1 m hærra, og öfugt.
-       Álandsvindur og lág loftvog hækka sjávarborð, frálandsvindur og há loftvog lækka það.</p>
-    <p>Í Hvammsfjarðarröst gefur Tafla II aðeins tímamun, svo þar eru sýndir tímar en ekki hæð.
-       Í töflum LHG vantar flóðið í Þorlákshöfn um miðnætti 31. desember 2026, því það fellur á milli ára.</p>
-    <p><b>Ekki ætlað til siglinga.</b> Notið opinberu töflurnar á <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>
+    <h2 data-t="aboutTitle">Um gögnin</h2>
+    <div id="about-text"></div>
   </section>
 </main>
-<footer>Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © OpenStreetMap.</footer>
+<footer data-t="footer">Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © OpenStreetMap.</footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

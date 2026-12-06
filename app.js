@@ -3,9 +3,6 @@
 // All times are GMT, which is Icelandic time all year, so everything is shown in UTC.
 
 const DAY = 86400000, MIN = 60000;
-const WEEKDAYS = ["Sunnudagur", "Mánudagur", "Þriðjudagur", "Miðvikudagur", "Fimmtudagur", "Föstudagur", "Laugardagur"];
-const WD_SHORT = ["Sun", "Mán", "Þri", "Mið", "Fim", "Fös", "Lau"];
-const MONTHS = ["janúar", "febrúar", "mars", "apríl", "maí", "júní", "júlí", "ágúst", "september", "október", "nóvember", "desember"];
 const FROM = { reykjavik: "Reykjavík", isafjordur: "Ísafirði", siglufjordur: "Siglufirði", djupivogur: "Djúpavogi", thorlakshofn: "Þorlákshöfn" };
 const MAIN_NAMES = { reykjavik: "Reykjavík", isafjordur: "Ísafjörður", siglufjordur: "Siglufjörður", djupivogur: "Djúpivogur", thorlakshofn: "Þorlákshöfn" };
 const ON = { // "á/í X" forms for headings
@@ -26,16 +23,19 @@ const ON = { // "á/í X" forms for headings
 
 const slug = s => s.toLowerCase().replace(/þ/g, "th").replace(/æ/g, "ae").replace(/ð/g, "d")
   .normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const num = (v, d = 1) => v.toFixed(d).replace(".", ",").replace(/^-0,0+$/, "0,0");
+// Current language, chosen in applyLang(). T holds its texts (i18n.js).
+let LANG = "is", T = I18N.is;
+const num = (v, d = 1) => { const s = v.toFixed(d).replace(/^-(0\.0+)$/, "$1"); return T.decimal === "," ? s.replace(".", ",") : s; };
 const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v));
 const hm = t => { const d = new Date(t); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
 const ymd = t => new Date(t).toISOString().slice(0, 10);
 const dayStart = t => Date.parse(ymd(t) + "T00:00:00Z");
-const longDay = t => { const d = new Date(t); return WEEKDAYS[d.getUTCDay()] + " " + d.getUTCDate() + ". " + MONTHS[d.getUTCMonth()]; };
+const longDay = t => T.longDay(t);
 const relDay = t => {
   const n = dayStart(Date.now()), s = dayStart(t);
-  return s === n ? "Í dag" : s === n + DAY ? "Á morgun" : s === n - DAY ? "Í gær" : longDay(t);
+  return s === n ? T.today : s === n + DAY ? T.tomorrow : s === n - DAY ? T.yesterday : longDay(t);
 };
+const at = t => T.at + hm(t);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
 
 // ---------- Data ----------
@@ -76,13 +76,7 @@ for (const r of LHG.ports) {
 }
 // Use the more exact positions from Tafla I for the main ports.
 for (const p of PORTS) if (p.main && LHG.main[p.ref]) { p.lat = LHG.main[p.ref].lat; p.lon = LHG.main[p.ref].lon; }
-const GROUPS = [
-  ["reykjavik", "Suðvesturland og Vesturland (miðað við Reykjavík)"],
-  ["thorlakshofn", "Suðurland"],
-  ["isafjordur", "Vestfirðir (miðað við Ísafjörð)"],
-  ["siglufjordur", "Norðurland (miðað við Siglufjörð)"],
-  ["djupivogur", "Austurland (miðað við Djúpavog)"]
-];
+const GROUPS = ["reykjavik", "thorlakshofn", "isafjordur", "siglufjordur", "djupivogur"];
 
 // Height correction: interpolate between neap and spring differences by the main port height.
 function correction(p, h, hi) {
@@ -121,16 +115,18 @@ function stateAt(p, t) {
 // ---------- State ----------
 const S = { port: null, start: dayStart(Date.now()), days: 2, month: null };
 const byId = Object.fromEntries(PORTS.map(p => [p.id, p]));
-document.getElementById("n-ports").textContent = PORTS.length;
-const years = [...new Set(Object.values(LHG.tables).flatMap(m => Object.keys(m).map(k => k.slice(0, 4))))].sort();
-document.getElementById("years").textContent = years.length > 1 ? years.slice(0, -1).join(", ") + " og " + years.at(-1) : years[0];
+const YEARS = [...new Set(Object.values(LHG.tables).flatMap(m => Object.keys(m).map(k => k.slice(0, 4))))].sort();
 
 // ---------- Port picker ----------
 const sel = document.getElementById("port");
-for (const [ref, label] of GROUPS) {
-  const g = el("optgroup", { label });
-  for (const p of PORTS.filter(p => p.ref === ref)) g.append(el("option", { value: p.id, textContent: p.name }));
-  sel.append(g);
+function fillPortPicker() {
+  sel.textContent = "";
+  for (const ref of GROUPS) {
+    const g = el("optgroup", { label: T.groups[ref] });
+    for (const p of PORTS.filter(p => p.ref === ref)) g.append(el("option", { value: p.id, textContent: p.name }));
+    sel.append(g);
+  }
+  if (S.port) sel.value = S.port.id;
 }
 sel.addEventListener("change", () => selectPort(sel.value, true));
 
@@ -139,7 +135,7 @@ function selectPort(id, fromUser) {
   S.port = p;
   sel.value = p.id;
   try { localStorage.setItem("port", p.id); } catch (e) {}
-  if (fromUser) history.replaceState(null, "", "#" + p.id);
+  if (fromUser) history.replaceState(null, "", location.search + "#" + p.id);
   renderDetail();
   highlightMarker();
   for (const tr of document.querySelectorAll("#all tbody tr[data-id]")) tr.classList.toggle("sel", tr.dataset.id === p.id);
@@ -148,37 +144,32 @@ function selectPort(id, fromUser) {
 // ---------- Detail ----------
 function renderDetail() {
   const p = S.port, now = Date.now();
-  document.title = "Sjávarföll " + p.on;
-  document.getElementById("p-title").textContent = "Flóð og fjara " + p.on;
-  const pos = `${Math.floor(p.lat)}°${String(Math.round(p.lat % 1 * 60)).padStart(2, "0")}′N, ${Math.floor(-p.lon)}°${String(Math.round(-p.lon % 1 * 60)).padStart(2, "0")}′V`;
-  let ref = p.main ? "Aðalhöfn í töflu I. " : `Reiknað frá ${p.refFrom} með töflu II: flóð og fjara ${offsetText(p.min)} en ${p.refOn}. `;
-  if (p.timeOnly) ref += "Tafla II gefur aðeins tímamun hér, ekki hæð. ";
+  document.title = T.docTitle(p);
+  document.getElementById("p-title").textContent = T.portTitle(p);
+  const pos = `${Math.floor(p.lat)}°${String(Math.round(p.lat % 1 * 60)).padStart(2, "0")}′N, ${Math.floor(-p.lon)}°${String(Math.round(-p.lon % 1 * 60)).padStart(2, "0")}′${T.W}`;
+  let ref = (p.main ? T.refMain : T.refSecondary(p, T.offset(p.min))) + " ";
+  if (p.timeOnly) ref += T.timeOnly + " ";
   document.getElementById("p-ref").textContent = ref + pos;
 
   const st = stateAt(p, now);
   const nowEl = document.getElementById("p-now");
   nowEl.textContent = "";
   if (st.rising != null) {
-    nowEl.append("Núna: ", el("b", { className: st.rising ? "r" : "f", textContent: st.rising ? "aðfall" : "útfall" }),
-      st.level != null ? ` · sjávarhæð um ${num(st.level)} m og ${st.rising ? "hækkandi" : "lækkandi"}` : "");
-  } else nowEl.textContent = "Engin spá til fyrir daginn í dag.";
+    const [pre, word, rest] = T.nowLine(st.rising, st.level == null ? null : num(st.level));
+    nowEl.append(pre, el("b", { className: st.rising ? "r" : "f", textContent: word }), rest);
+  } else nowEl.textContent = T.noToday;
 
   const cards = document.getElementById("p-next");
   cards.textContent = "";
   for (const e of [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t)) {
     cards.append(el("div", { className: "card" },
-      el("div", { className: "k", textContent: e.hi ? "Næsta flóð" : "Næsta fjara" }),
-      el("div", { className: "t", textContent: "kl. " + hm(e.t) }),
+      el("div", { className: "k", textContent: e.hi ? T.nextHigh : T.nextLow }),
+      el("div", { className: "t", textContent: at(e.t) }),
       el("div", { className: "d", textContent: relDay(e.t) + (e.h != null ? " · " + num(e.h) + " m" : "") })));
   }
   renderRange();
   renderMonth();
   renderDiff();
-}
-function offsetText(min) {
-  if (!min) return "sami tími";
-  const a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
-  return [h ? h + " klst." : "", m ? m + " mín." : ""].filter(Boolean).join(" ") + (min < 0 ? " fyrr" : " síðar");
 }
 
 // Date controls
@@ -210,16 +201,16 @@ function drawChart(p, t0, t1, days) {
   const all = eventsFor(p), now = Date.now();
   const ev = all.filter(e => e.t >= t0 - 8 * 3600000 && e.t <= t1 + 8 * 3600000);
   const inside = ev.filter(e => e.t >= t0 && e.t < t1);
-  if (!inside.length) { box.append(el("p", { textContent: "Engar töflur til fyrir þessa daga." })); return; }
+  if (!inside.length) { box.append(el("p", { textContent: T.noTables })); return; }
 
-  const W = 780, H = 310, L = 52, R = 14, T = 46, B = 36, pw = W - L - R, ph = H - T - B;
+  const W = 780, H = 310, L = 52, R = 14, TOP = 46, B = 36, pw = W - L - R, ph = H - TOP - B;
   const timeOnly = p.timeOnly;
   const hs = timeOnly ? [0, 1] : ev.map(e => e.h);
   const lo = timeOnly ? 0 : Math.floor(Math.min(0, ...hs) * 2) / 2;
   const hiV = timeOnly ? 1 : Math.ceil(Math.max(...hs) * 2) / 2 + 0.5;
   const x = t => L + (t - t0) / (t1 - t0) * pw;
-  const y = v => T + (hiV - v) / (hiV - lo) * (ph - 30);
-  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Sjávarhæð ${p.on} frá ${longDay(t0)}, ${days} ${days === 1 ? "dagur" : "dagar"}` });
+  const y = v => TOP + (hiV - v) / (hiV - lo) * (ph - 30);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": T.chartAria(p, t0, days) });
 
   if (!timeOnly) for (let v = lo; v <= hiV + 1e-9; v += hiV - lo > 4 ? 1 : 0.5) {
     svg.append(sv("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" }),
@@ -228,11 +219,11 @@ function drawChart(p, t0, t1, days) {
   const hourStep = days <= 2 ? 6 : days === 3 ? 12 : 0;
   for (let d = 0; d < days; d++) {
     const t = t0 + d * DAY, dt = new Date(t);
-    if (d) svg.append(sv("line", { x1: x(t), x2: x(t), y1: T - 28, y2: T + ph, class: "dayline" }));
-    svg.append(sv("text", { x: x(t) + 6, y: T - 16, class: "dayname" }, days <= 2 ? longDay(t) : WD_SHORT[dt.getUTCDay()] + " " + dt.getUTCDate() + "."));
+    if (d) svg.append(sv("line", { x1: x(t), x2: x(t), y1: TOP - 28, y2: TOP + ph, class: "dayline" }));
+    svg.append(sv("text", { x: x(t) + 6, y: TOP - 16, class: "dayname" }, days <= 2 ? longDay(t) : T.shortDay(t)));
   }
   if (hourStep) for (let t = t0; t <= t1; t += hourStep * 3600000) {
-    svg.append(sv("text", { x: x(t), y: T + ph + 22, class: "axis", "text-anchor": t === t0 ? "start" : t === t1 ? "end" : "middle" },
+    svg.append(sv("text", { x: x(t), y: TOP + ph + 22, class: "axis", "text-anchor": t === t0 ? "start" : t === t1 ? "end" : "middle" },
                   String(new Date(t).getUTCHours()).padStart(2, "0")));
   }
 
@@ -243,7 +234,7 @@ function drawChart(p, t0, t1, days) {
     const flush = () => {
       if (seg.length > 1) {
         const d = seg.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
-        svg.append(sv("path", { d: d + ` L${seg.at(-1)[0].toFixed(1)} ${T + ph} L${seg[0][0].toFixed(1)} ${T + ph} Z`, class: "area" }));
+        svg.append(sv("path", { d: d + ` L${seg.at(-1)[0].toFixed(1)} ${TOP + ph} L${seg[0][0].toFixed(1)} ${TOP + ph} Z`, class: "area" }));
         path += d + " ";
       }
       seg = [];
@@ -255,10 +246,10 @@ function drawChart(p, t0, t1, days) {
 
   if (now >= t0 && now <= t1) {
     const nx = x(now), v = timeOnly ? null : levelAt(all, now);
-    svg.append(sv("line", { x1: nx, x2: nx, y1: T, y2: T + ph, class: "nowline" }));
+    svg.append(sv("line", { x1: nx, x2: nx, y1: TOP, y2: TOP + ph, class: "nowline" }));
     if (v != null) svg.append(sv("circle", { cx: nx, cy: y(v), r: 6, class: "now" }));
     const right = nx > W - R - 60;
-    svg.append(sv("text", { x: nx + (right ? -8 : 8), y: T + 12, class: "lbl", "text-anchor": right ? "end" : "start" }, "Núna"));
+    svg.append(sv("text", { x: nx + (right ? -8 : 8), y: TOP + 12, class: "lbl", "text-anchor": right ? "end" : "start" }, T.now));
   }
 
   for (const e of inside) {
@@ -268,14 +259,14 @@ function drawChart(p, t0, t1, days) {
     const anchor = cx < L + 40 ? "start" : cx > W - R - 40 ? "end" : "middle";
     const ty = e.hi ? cy - 24 : cy + 22;
     svg.append(sv("text", { x: cx, y: ty, class: "lbl", "text-anchor": anchor }, hm(e.t)));
-    svg.append(sv("text", { x: cx, y: ty + 15, class: "sub", "text-anchor": anchor }, timeOnly ? (e.hi ? "flóð" : "fjara") : num(e.h) + " m"));
+    svg.append(sv("text", { x: cx, y: ty + 15, class: "sub", "text-anchor": anchor }, timeOnly ? (e.hi ? T.hw : T.lw) : num(e.h) + " m"));
   }
 
   // Hover readout
   if (!timeOnly) {
-    const cross = sv("line", { y1: T, y2: T + ph, class: "cross", visibility: "hidden" });
+    const cross = sv("line", { y1: TOP, y2: TOP + ph, class: "cross", visibility: "hidden" });
     const dot = sv("circle", { r: 5, class: "dot", visibility: "hidden" });
-    const hit = sv("rect", { x: L, y: T - 30, width: pw, height: ph + 30, fill: "transparent" });
+    const hit = sv("rect", { x: L, y: TOP - 30, width: pw, height: ph + 30, fill: "transparent" });
     svg.append(cross, dot, hit);
     const tip = el("div", { className: "tip", hidden: true });
     const move = ev2 => {
@@ -286,7 +277,7 @@ function drawChart(p, t0, t1, days) {
       if (v == null || t < t0 || t > t1) return;
       cross.setAttribute("x1", x(t)); cross.setAttribute("x2", x(t)); cross.setAttribute("visibility", "visible");
       dot.setAttribute("cx", x(t)); dot.setAttribute("cy", y(v)); dot.setAttribute("visibility", "visible");
-      tip.textContent = `${WD_SHORT[new Date(t).getUTCDay()]} kl. ${hm(t)} · ${num(v)} m`;
+      tip.textContent = `${T.wd(t)} ${at(t)} · ${num(v)} m`;
       tip.hidden = false;
     };
     const leave = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.hidden = true; };
@@ -300,8 +291,11 @@ const monthSel = document.getElementById("month");
 const monthKeys = [];
 for (let t = Date.UTC(new Date(DATA_START).getUTCFullYear(), new Date(DATA_START).getUTCMonth(), 1); t <= DATA_END; ) {
   const d = new Date(t); monthKeys.push(t);
-  monthSel.append(el("option", { value: t, textContent: MONTHS[d.getUTCMonth()][0].toUpperCase() + MONTHS[d.getUTCMonth()].slice(1) + " " + d.getUTCFullYear() }));
   t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+}
+function fillMonthPicker() {
+  monthSel.textContent = "";
+  for (const t of monthKeys) { const m = T.monthYear(t); monthSel.append(el("option", { value: t, textContent: m[0].toUpperCase() + m.slice(1) })); }
 }
 {
   const n = new Date();
@@ -317,45 +311,44 @@ function renderMonth() {
   const p = S.port, m0 = S.month, d0 = new Date(m0);
   const m1 = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1);
   monthSel.value = m0;
-  document.getElementById("m-title").textContent = `Mánaðartafla ${p.on}: ${MONTHS[d0.getUTCMonth()]} ${d0.getUTCFullYear()}`;
+  document.getElementById("m-title").textContent = T.monthTitle(p, T.monthYear(m0));
   const ev = eventsFor(p).filter(e => e.t >= m0 && e.t < m1);
   const tbl = document.getElementById("m-table");
   tbl.textContent = "";
   const maxPerDay = 4;
-  tbl.append(el("thead", {}, el("tr", {}, el("th", { textContent: "Dagur" }),
-    ...Array.from({ length: maxPerDay }, () => el("th", { textContent: "Tími · hæð" })))));
+  tbl.append(el("thead", {}, el("tr", {}, el("th", { textContent: T.dayCol }),
+    ...Array.from({ length: maxPerDay }, () => el("th", { textContent: T.evCol })))));
   const body = el("tbody");
   const today = dayStart(Date.now());
   for (let t = m0; t < m1; t += DAY) {
     const d = new Date(t), list = ev.filter(e => e.t >= t && e.t < t + DAY);
     const tr = el("tr", { className: t === today ? "today" : t < today ? "past" : "" });
-    tr.append(el("td", { textContent: WD_SHORT[d.getUTCDay()] + " " + d.getUTCDate() + "." }));
+    tr.append(el("td", { textContent: T.shortDay(t) }));
     for (let i = 0; i < maxPerDay; i++) {
       const e = list[i];
-      tr.append(el("td", { className: "ev" + (e?.hi ? " hi" : ""), title: e ? (e.hi ? "Flóð" : "Fjara") : "",
-        textContent: e ? hm(e.t) + (e.h != null ? "  " + num(e.h) : e.hi ? " flóð" : " fjara") : "" }));
+      tr.append(el("td", { className: "ev" + (e?.hi ? " hi" : ""), title: e ? (e.hi ? T.HW : T.LW) : "",
+        textContent: e ? hm(e.t) + (e.h != null ? "  " + num(e.h) : " " + (e.hi ? T.hw : T.lw)) : "" }));
     }
     body.append(tr);
   }
   tbl.append(body);
-  tbl.setAttribute("aria-label", `Flóð (feitletrað) og fjara ${p.on}, hæð í metrum`);
+  tbl.setAttribute("aria-label", T.monthAria(p));
 }
 
 // ---------- Tafla II details ----------
 function renderDiff() {
   const p = S.port, t = document.getElementById("p-diff");
   t.textContent = "";
-  const cols = ["Stórstr.-flóð", "Smástr.-flóð", "Smástr.-fjara", "Stórstr.-fjara"];
-  t.append(el("thead", {}, el("tr", {}, el("th", { textContent: "" }), ...cols.map(c => el("th", { textContent: c })))));
+  t.append(el("thead", {}, el("tr", {}, el("th", { textContent: "" }), ...T.diffCols.map((c, i) => el("th", { textContent: c, title: T.diffColsTitle[i] })))));
   const tb = el("tbody");
   const row = (label, vals, fmt) => tb.append(el("tr", {}, el("th", { textContent: label }), ...vals.map(v => el("td", { textContent: v == null ? "–" : fmt(v) + " m" }))));
-  if (p.main && p.refMeans) row("Meðalhæð " + p.on, p.refMeans, num);
-  else if (p.main) tb.append(el("tr", {}, el("td", { colSpan: 5, textContent: "Þorlákshöfn er aðalhöfn án aukahafna í töflu II." })));
+  if (p.main && p.refMeans) row(T.meanAt(p), p.refMeans, num);
+  else if (p.main) tb.append(el("tr", {}, el("td", { colSpan: 5, textContent: T.thorNote })));
   else {
-    row("Hæðarmunur frá " + p.refFrom, p.d, signed);
-    row("Meðalhæð " + p.refOn, p.refMeans, num);
-    if (!p.timeOnly) row("Meðalhæð " + p.on, p.refMeans.map((v, i) => v + p.d[i]), num);
-    tb.append(el("tr", {}, el("th", { textContent: "Tímamunur" }), el("td", { colSpan: 4, textContent: "Flóð og fjara " + offsetText(p.min) + " en " + p.refOn })));
+    row(T.diffFrom(p), p.d, signed);
+    row(T.meanAt(p, true), p.refMeans, num);
+    if (!p.timeOnly) row(T.meanAt(p), p.refMeans.map((v, i) => v + p.d[i]), num);
+    tb.append(el("tr", {}, el("th", { textContent: T.timeDiff }), el("td", { colSpan: 4, textContent: T.timeDiffText(p, T.offset(p.min)) })));
   }
   t.append(tb);
 }
@@ -363,16 +356,16 @@ function renderDiff() {
 // ---------- All ports, now ----------
 function renderAll() {
   const now = Date.now(), tb = document.querySelector("#all tbody");
-  document.getElementById("all-time").textContent = `Staðan ${longDay(now).toLowerCase()} kl. ${hm(now)}. ↑ aðfall, ↓ útfall. Smelltu á stað til að sjá nánar.`;
+  document.getElementById("all-time").textContent = T.allTime(longDay(now), hm(now));
   tb.textContent = "";
-  for (const [ref, label] of GROUPS) {
-    tb.append(el("tr", { className: "grp" }, el("td", { colSpan: 4, textContent: label })));
+  for (const ref of GROUPS) {
+    tb.append(el("tr", { className: "grp" }, el("td", { colSpan: 4, textContent: T.groups[ref] })));
     for (const p of PORTS.filter(p => p.ref === ref)) {
       const st = stateAt(p, now);
       const cell = e => e ? `${hm(e.t)}${e.h != null ? " · " + num(e.h) + " m" : ""}${dayStart(e.t) !== dayStart(now) ? " (" + relDay(e.t).toLowerCase() + ")" : ""}` : "–";
       const tr = el("tr", { className: p === S.port ? "sel" : "" },
         el("td", { textContent: p.name + (p.main ? " ●" : "") }),
-        el("td", { className: "st " + (st.rising ? "r" : "f"), title: st.rising ? "Aðfall (hækkandi)" : "Útfall (lækkandi)", textContent: st.rising == null ? "–" : (st.rising ? "↑ " : "↓ ") + (st.level != null ? num(st.level) + " m" : st.rising ? "aðfall" : "útfall") }),
+        el("td", { className: "st " + (st.rising ? "r" : "f"), title: st.rising ? T.risingLong : T.fallingLong, textContent: st.rising == null ? "–" : (st.rising ? "↑ " : "↓ ") + (st.level != null ? num(st.level) + " m" : st.rising ? T.rising : T.falling) }),
         el("td", { textContent: cell(st.nextHi) }), el("td", { textContent: cell(st.nextLo) }));
       tr.dataset.id = p.id;
       tr.tabIndex = 0;
@@ -390,7 +383,7 @@ function renderAll() {
 let map = null;
 const markers = {};
 function initMap() {
-  if (!window.L) { document.getElementById("map").textContent = "Kortið náði ekki að hlaðast."; return; }
+  if (!window.L) { document.getElementById("map").textContent = T.mapFail; return; }
   map = L.map("map", { scrollWheelZoom: false }).fitBounds([[63.3, -24.6], [66.6, -13.4]]);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 13, attribution: "© OpenStreetMap" }).addTo(map);
   for (const p of PORTS) {
@@ -408,8 +401,8 @@ function updateMarkers() {
     const st = stateAt(p, now), m = markers[p.id];
     m.setStyle({ fillColor: st.rising ? rise : fall, color: p === S.port ? "#111" : "#fff" });
     const nx = [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t)[0];
-    m.unbindTooltip().bindTooltip(`<b>${p.name}</b><br>${st.rising ? "Aðfall" : "Útfall"}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
-      (nx ? `<br>${nx.hi ? "Flóð" : "Fjara"} kl. ${hm(nx.t)}` : ""), { direction: "top" });
+    m.unbindTooltip().bindTooltip(`<b>${p.name}</b><br>${st.rising ? T.risingLong : T.fallingLong}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
+      (nx ? `<br>${nx.hi ? T.HW : T.LW} ${at(nx.t)}` : ""), { direction: "top" });
   }
 }
 function highlightMarker() {
@@ -419,8 +412,45 @@ function highlightMarker() {
 }
 
 // ---------- Start ----------
+// ---------- Language ----------
+const langNav = document.getElementById("langs");
+for (const [code, label] of LANGS) {
+  const a = el("a", { href: "?lang=" + code, textContent: code === "nb" ? "NO" : code.toUpperCase(), title: label, lang: code });
+  a.onclick = ev => { ev.preventDefault(); setLang(code, true); };
+  langNav.append(a);
+}
+function pickLang() {
+  const q = new URLSearchParams(location.search).get("lang");
+  const norm = c => { c = (c || "").toLowerCase().split("-")[0]; return c === "no" || c === "nn" ? "nb" : c; };
+  if (I18N[norm(q)]) return norm(q);
+  try { const s = localStorage.getItem("lang"); if (I18N[s]) return s; } catch (e) {}
+  for (const l of navigator.languages || [navigator.language]) if (I18N[norm(l)]) return norm(l);
+  return "en";
+}
+function setLang(code, fromUser) {
+  LANG = code; T = I18N[code];
+  document.documentElement.lang = code;
+  if (fromUser) {
+    try { localStorage.setItem("lang", code); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.set("lang", code); history.replaceState(null, "", u);
+  }
+  for (const a of langNav.children) a.setAttribute("aria-current", String(a.lang === code));
+  for (const n of document.querySelectorAll("[data-t]")) n.textContent = T[n.dataset.t];
+  for (const n of document.querySelectorAll("[data-t-aria]")) n.setAttribute("aria-label", T[n.dataset.tAria]);
+  document.querySelectorAll(".seg button").forEach((b, i) => b.textContent = T.days[i]);
+  document.getElementById("subtitle").textContent = T.subtitle(PORTS.length);
+  document.querySelector('meta[name=description]').content = T.description(PORTS.length);
+  const yrs = YEARS.length > 1 ? YEARS.slice(0, -1).join(", ") + " " + T.and + " " + YEARS.at(-1) : YEARS[0];
+  document.getElementById("about-text").innerHTML = T.about(yrs);
+  const head = document.getElementById("all-head");
+  head.textContent = ""; head.append(...T.allCols.map(c => el("th", { textContent: c })));
+  fillPortPicker(); fillMonthPicker();
+  if (S.port) { renderDetail(); renderAll(); updateMarkers(); highlightMarker(); }
+}
+
 let startId = location.hash.slice(1);
 if (!byId[startId]) { try { startId = localStorage.getItem("port"); } catch (e) {} }
+setLang(pickLang(), false);
 initMap();
 selectPort(byId[startId] ? startId : "reykjavik", false);
 renderAll();
