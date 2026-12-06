@@ -82,6 +82,7 @@ const I18N = {
          Í töflum LHG vantar flóðið í Þorlákshöfn um miðnætti aðfaranótt 1. janúar 2027, því það fellur á milli ára.</p>
       <p><b>Ekki ætlað til siglinga.</b> Notið opinberu töflurnar á <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "og",
+    donate: 'Vefurinn er ókeypis og án auglýsinga. Framlög eru vel þegin: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Styrkja á Ko-fi</a>',
     footer: 'Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">þátttakendur í OpenStreetMap</a>.'
   },
 
@@ -146,6 +147,7 @@ const I18N = {
          The official tables lack the high water at Þorlákshöfn around midnight between 31 December 2026 and 1 January 2027, as it falls between the two years.</p>
       <p><b>Not for navigation.</b> Use the official tables at <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "and",
+    donate: 'This site is free and ad-free. Donations are welcome: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Support on Ko-fi</a>',
     footer: 'Source: Icelandic Coast Guard, Hydrographic Department. Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.'
   },
 
@@ -210,6 +212,7 @@ const I18N = {
          In den amtlichen Tafeln fehlt das Hochwasser in Þorlákshöfn um Mitternacht vom 31. Dezember 2026 auf den 1. Januar 2027, da es zwischen die beiden Jahre fällt.</p>
       <p><b>Nicht für die Navigation.</b> Verwenden Sie die amtlichen Tafeln auf <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "und",
+    donate: 'Diese Seite ist kostenlos und werbefrei. Spenden sind willkommen: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Auf Ko-fi unterstützen</a>',
     footer: 'Quelle: Isländische Küstenwache, Abteilung für Hydrographie. Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>.'
   },
 
@@ -274,6 +277,7 @@ const I18N = {
          Il manque dans les tables officielles la pleine mer de Þorlákshöfn vers minuit, dans la nuit du 31 décembre 2026 au 1er janvier 2027, car elle tombe entre les deux années.</p>
       <p><b>Ne pas utiliser pour la navigation.</b> Utilisez les tables officielles sur <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "et",
+    donate: 'Ce site est gratuit et sans publicité. Les dons sont les bienvenus : <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Soutenir sur Ko-fi</a>',
     footer: 'Source : Garde côtière islandaise, service hydrographique. Carte : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d’OpenStreetMap</a>.'
   },
 
@@ -338,6 +342,7 @@ const I18N = {
          I de offisielle tabellene mangler høyvannet i Þorlákshöfn rundt midnatt natt til 1. januar 2027, fordi det faller mellom de to årene.</p>
       <p><b>Ikke til navigasjon.</b> Bruk de offisielle tabellene på <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "og",
+    donate: 'Nettstedet er gratis og reklamefritt. Bidrag mottas med takk: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Støtt på Ko-fi</a>',
     footer: 'Kilde: Den islandske kystvakten, sjømålingsavdelingen. Kart: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragsytere</a>.'
   }
 };

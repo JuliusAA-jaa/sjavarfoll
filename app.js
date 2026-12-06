@@ -561,7 +561,7 @@ function setLang(code, fromUser) {
   document.getElementById("subtitle").textContent = T.subtitle(PORTS.length);
   document.querySelector('meta[name=description]').content = T.description(PORTS.length);
   const yrs = YEARS.length > 1 ? YEARS.slice(0, -1).join(", ") + " " + T.and + " " + YEARS.at(-1) : YEARS[0];
-  document.getElementById("about-text").innerHTML = T.about(yrs);
+  document.getElementById("about-text").innerHTML = T.about(yrs) + `<p>${T.donate}</p>`; // trusted texts from i18n.js
   const head = document.getElementById("all-head");
   head.textContent = ""; head.append(...T.allCols.map(c => el("th", { textContent: c })));
   fillPortPicker(); fillMonthPicker(); langMap();

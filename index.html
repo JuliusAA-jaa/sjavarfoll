@@ -117,6 +117,9 @@
   .diff tbody th { font-weight: 400; color: var(--ink); font-size: .95rem; }
   footer { max-width: 1200px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .9rem; }
   footer a, #about a { color: var(--accent); }
+  footer p { margin: .3rem 0; }
+  .donate { font-size: 1rem; color: var(--ink); }
+  .donate a { font-weight: 600; }
   #p-title:focus { outline: none; }
   @media print {
     :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --rise: #000; --fall: #000; --area: #fff; }
@@ -198,7 +201,10 @@
     <div id="about-text"></div>
   </section>
 </main>
-<footer data-t-html="footer">Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright">þátttakendur í OpenStreetMap</a>.</footer>
+<footer>
+  <p class="donate" data-t-html="donate"></p>
+  <p data-t-html="footer">Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright">þátttakendur í OpenStreetMap</a>.</p>
+</footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
 <script src="data.js"></script>
