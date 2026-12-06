@@ -97,7 +97,11 @@
   .days .hi { font-weight: 700; }
   .days tr.today { background: var(--area); }
   .days tr.past { opacity: .55; }
-  .wrap { overflow-x: auto; }
+  .wrap { overflow-x: auto; position: relative; }
+  .controls.mctl { margin-top: 0; }
+  /* Phones: keep the day column in view while the month table scrolls sideways. */
+  .days th[scope=row] { position: sticky; left: 0; background: var(--card); }
+  .days tr.today th[scope=row] { background: var(--area); }
   #all tbody tr { cursor: pointer; }
   #all tbody tr:hover, #all tbody tr.sel { background: var(--area); }
   #all .grp td { font-weight: 700; background: var(--bg); cursor: default; }
@@ -112,9 +116,11 @@
   footer a, #about a { color: var(--accent); }
   #p-title:focus { outline: none; }
   @media print {
-    header, #map-sec, .controls, #all-sec, #about, footer, .chart-wrap, .pick, #p-now, #p-next, [data-t=chartNote] { display: none !important; }
-    body { background: #fff; } section { border: 0; }
-    .days tr.past { opacity: 1; } .days tr.today { background: none; }
+    :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --rise: #000; --fall: #000; --area: #fff; }
+    header, #map-sec, .controls, #all-sec, #about, footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
+    body { background: #fff; font-size: 12px; } section { border: 0; padding: 0; background: #fff; } main { padding: 0; }
+    th, td { padding: .15rem .4rem; } tr { break-inside: avoid; }
+    .days tr.past { opacity: 1; } .days tr.today, .days tr.today th[scope=row] { background: none; }
   }
 </style>
 </head>
@@ -148,7 +154,7 @@
 
       <div class="controls">
         <button type="button" id="prev" data-t-aria="prevDay" aria-label="Fyrri dagur">‹</button>
-        <input type="date" id="date" data-t-aria="date" aria-label="Dagur">
+        <input type="date" id="date" data-t-aria="date" aria-label="Dagsetning">
         <button type="button" id="next" data-t-aria="nextDay" aria-label="Næsti dagur">›</button>
         <button type="button" id="today" data-t="today">Í dag</button>
         <div class="seg" role="group" data-t-aria="daysGroup" aria-label="Fjöldi daga">
@@ -159,10 +165,10 @@
         </div>
       </div>
       <div class="chart-wrap"><div class="chart" id="chart"></div></div>
-      <p class="src" data-t="chartNote">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT). Færðu músina eða fingurinn yfir línuritið.</p>
+      <p class="src chart-note"><span data-t="chartNote">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT).</span> <span id="chart-note-hint" data-t="chartHint">Færðu músina eða fingurinn yfir línuritið.</span></p>
 
       <h3 id="m-title">Mánaðartafla</h3>
-      <div class="controls" style="margin-top:0">
+      <div class="controls mctl">
         <button type="button" id="m-prev" data-t-aria="prevMonth" aria-label="Fyrri mánuður">‹</button>
         <select id="month" data-t-aria="month" aria-label="Mánuður"></select>
         <button type="button" id="m-next" data-t-aria="nextMonth" aria-label="Næsti mánuður">›</button>

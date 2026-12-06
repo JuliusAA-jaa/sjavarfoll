@@ -12,7 +12,7 @@ http.createServer((req, res) => {
   let file = path.resolve(root, "." + rel);
   if (rel.endsWith("/")) file = path.join(file, "index.html");
   const inside = path.relative(root, file);
-  if (inside.startsWith("..") || path.isAbsolute(inside) || /^\.(git|claude|wrangler)\b/.test(inside) ||
+  if (inside.startsWith("..") || path.isAbsolute(inside) || /(^|[\\/])\./.test(inside) || /^(tools|work)([\\/]|$)/i.test(inside) ||
       !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end("Not found"); }
   res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
   fs.createReadStream(file).pipe(res);

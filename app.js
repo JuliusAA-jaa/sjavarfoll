@@ -80,18 +80,26 @@ for (const r of LHG.ports) {
 for (const p of PORTS) if (p.main && LHG.main[p.ref]) { p.lat = LHG.main[p.ref].lat; p.lon = LHG.main[p.ref].lon; }
 const GROUPS = ["reykjavik", "thorlakshofn", "isafjordur", "siglufjordur", "djupivogur"];
 
-// Height correction: interpolate between neap and spring differences by the main port height.
-function correction(p, h, hi) {
+const H9 = 9 * 3600000;
+const isGap = (a, b) => a.hi === b.hi || b.t - a.t > H9;
+// Height correction (Tafla II): interpolate between the neap and spring differences by the tidal range
+// at the main port (mean rise/fall to the neighbouring events). This reproduces LHG's worked examples.
+function correction(p, me, i) {
   if (p.main) return 0;
-  const [sf, nf, nl, sl] = p.refMeans, d = p.d;
-  const lerp = (x, x0, x1, y0, y1) => { if (y0 == null || y1 == null) return y0 ?? y1 ?? 0; const f = Math.min(1, Math.max(0, (x - x0) / (x1 - x0))); return y0 + f * (y1 - y0); };
-  return hi ? lerp(h, nf, sf, d[1], d[0]) : lerp(h, nl, sl, d[2], d[3]);
+  const [sf, nf, nl, sl] = p.refMeans, d = p.d, e = me[i];
+  const r = [me[i - 1], me[i + 1]].filter(n => n && !isGap(...(n.t < e.t ? [n, e] : [e, n]))).map(n => Math.abs(n.h - e.h));
+  const neap = nf - nl, spring = sf - sl;
+  const range = r.length ? r.reduce((a, b) => a + b) / r.length : (neap + spring) / 2;
+  const f = Math.min(1, Math.max(0, (range - neap) / (spring - neap)));
+  const mix = (y0, y1) => y0 == null || y1 == null ? y0 ?? y1 ?? 0 : y0 + f * (y1 - y0);
+  return e.hi ? mix(d[1], d[0]) : mix(d[2], d[3]);
 }
 const evCache = {};
 function eventsFor(p) {
-  return evCache[p.id] ??= MAIN_EVENTS[p.ref].map(e => ({
+  const me = MAIN_EVENTS[p.ref];
+  return evCache[p.id] ??= me.map((e, i) => ({
     t: e.t + p.min * MIN, hi: e.hi,
-    h: p.timeOnly ? null : round1(e.h + correction(p, e.h, e.hi))
+    h: p.timeOnly ? null : round1(e.h + correction(p, me, i))
   }));
 }
 // Index of the first event after time t (binary search).
@@ -104,21 +112,26 @@ function nextIndex(ev, t) {
 function levelAt(ev, t, k = nextIndex(ev, t)) {
   if (k <= 0 || k >= ev.length) return null;
   const a = ev[k - 1], b = ev[k];
-  if (a.hi === b.hi || a.h == null || b.t - a.t > 9 * 3600000) return null;
+  if (isGap(a, b) || a.h == null) return null;
   const f = (t - a.t) / (b.t - a.t);
   return a.h + (b.h - a.h) * (1 - Math.cos(Math.PI * f)) / 2;
 }
-// rising: true/false, or null when unknown (after the data ends, or in a gap in the tables).
+// rising: true/false, or null when unknown (outside the data, or in a gap in the tables).
+// nextHi/nextLo stop at a gap: an event past a missing one is not the "next" one. gapAhead tells why one is missing.
 function stateAt(p, t) {
   const ev = eventsFor(p), k = nextIndex(ev, t);
-  let nextHi = null, nextLo = null;
-  for (let i = k; i < ev.length && !(nextHi && nextLo); i++) { if (ev[i].hi) nextHi ??= ev[i]; else nextLo ??= ev[i]; }
-  const gap = k > 0 && k < ev.length && (ev[k - 1].hi === ev[k].hi || ev[k].t - ev[k - 1].t > 9 * 3600000);
-  return { rising: k < ev.length && !gap ? ev[k].hi : null, gap, level: levelAt(ev, t, k), nextHi, nextLo };
+  const gap = k > 0 && k < ev.length && isGap(ev[k - 1], ev[k]);
+  let nextHi = null, nextLo = null, gapAhead = gap;
+  for (let i = k; i < ev.length && !(nextHi && nextLo); i++) {
+    if (i > k && isGap(ev[i - 1], ev[i])) { gapAhead = true; break; }
+    if (ev[i].hi) nextHi ??= ev[i]; else nextLo ??= ev[i];
+    if (gap) break; // inside the gap only the first event after it is sure to be the next of its kind
+  }
+  return { rising: k > 0 && k < ev.length && !gap ? ev[k].hi : null, gap, gapAhead, level: levelAt(ev, t, k), nextHi, nextLo };
 }
 
 // ---------- State ----------
-const S = { port: null, start: dayStart(Date.now()), days: 2, month: null, followToday: true };
+const S = { port: null, start: dayStart(Date.now()), days: 2, month: null, followToday: true, followMonth: true };
 const byId = Object.fromEntries(PORTS.map(p => [p.id, p]));
 const isPort = id => typeof id === "string" && Object.hasOwn(byId, id);
 const YEARS = [...new Set(Object.values(LHG.tables).flatMap(m => Object.keys(m).map(k => k.slice(0, 4))))].sort();
@@ -142,13 +155,15 @@ function selectPort(id, fromUser) {
   sel.value = p.id;
   try { localStorage.setItem("port", p.id); } catch (e) {}
   if (fromUser) history.replaceState(null, "", location.search + "#" + p.id);
+  for (const a of langNav.children) a.href = "?lang=" + a.lang + "#" + p.id; // keep the port when a link opens in a new tab
   renderDetail();
   highlightMarker();
   for (const tr of document.querySelectorAll("#all tbody tr[data-id]")) tr.classList.toggle("sel", tr.dataset.id === p.id);
 }
 
 // ---------- Detail ----------
-function renderDetail() {
+// keepChart: the minute refresh leaves the chart alone while the pointer reads it.
+function renderDetail(keepChart = false) {
   const p = S.port, now = Date.now();
   document.title = T.docTitle(p);
   document.getElementById("p-title").textContent = T.portTitle(p);
@@ -173,7 +188,13 @@ function renderDetail() {
       el("div", { className: "t", textContent: at(e.t) }),
       el("div", { className: "d", textContent: relDay(e.t) + (e.h != null ? " · " + num(e.h) + " m" : "") })));
   }
-  renderRange();
+  if (st.gapAhead) for (const hi of [true, false]) if (!(hi ? st.nextHi : st.nextLo)) {
+    cards.append(el("div", { className: "card" },
+      el("div", { className: "k", textContent: hi ? T.nextHigh : T.nextLow }),
+      el("div", { className: "t", textContent: "–" }),
+      el("div", { className: "d", textContent: T.gapShort })));
+  }
+  renderRange(keepChart);
   renderMonth();
   renderDiff();
 }
@@ -188,17 +209,22 @@ const setStart = t => {
   renderRange();
 };
 dateIn.addEventListener("change", () => { const t = Date.parse(dateIn.value + "T00:00:00Z"); if (!isNaN(t)) setStart(t); });
-document.getElementById("prev").onclick = () => setStart(S.start - DAY);
-document.getElementById("next").onclick = () => setStart(S.start + DAY);
+dateIn.addEventListener("blur", () => { dateIn.value = ymd(S.start); });
+// Step a day; if the button becomes disabled, keep keyboard focus on something usable.
+const stepDay = (k, btn) => { setStart(S.start + k * DAY); if (btn.disabled) dateIn.focus(); };
+document.getElementById("prev").onclick = ev => stepDay(-1, ev.currentTarget);
+document.getElementById("next").onclick = ev => stepDay(1, ev.currentTarget);
 document.getElementById("today").onclick = () => setStart(dayStart(Date.now()));
-for (const b of document.querySelectorAll(".seg button")) b.onclick = () => { S.days = +b.dataset.days; setStart(S.start); };
+for (const b of document.querySelectorAll(".seg button")) b.onclick = () => { S.days = +b.dataset.days; setStart(S.followToday ? dayStart(Date.now()) : S.start); };
 
-function renderRange() {
+function renderRange(keepChart = false) {
   if (document.activeElement !== dateIn) dateIn.value = ymd(S.start);
   document.getElementById("prev").disabled = S.start <= dayStart(DATA_START);
   document.getElementById("next").disabled = S.start >= clampStart(Infinity);
   for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", String(+b.dataset.days === S.days));
-  drawChart(S.port, S.start, S.start + S.days * DAY, S.days);
+  // The hint about reading the curve only makes sense where there is a curve.
+  document.getElementById("chart-note-hint").hidden = S.port.timeOnly;
+  if (!keepChart) drawChart(S.port, S.start, S.start + S.days * DAY, S.days);
 }
 
 // ---------- Chart ----------
@@ -206,13 +232,16 @@ const NS = "http://www.w3.org/2000/svg";
 // The hover readout lives outside the scrolling chart box so it stays in view on phones.
 const chartTip = el("div", { className: "tip", hidden: true });
 document.getElementById("chart").parentElement.append(chartTip);
-let chartHover = false;
+let chartHover = false, chartLeave = null;
+// A touch readout stays after the finger lifts; a tap anywhere else hides it.
+document.addEventListener("pointerdown", ev => { if (chartLeave && !ev.target.closest?.("#chart")) chartLeave(); });
 const sv = (name, attrs, text) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
 
 function drawChart(p, t0, t1, days) {
   const box = document.getElementById("chart");
   box.textContent = "";
   chartTip.hidden = true;
+  chartHover = false; chartLeave = null;
   const all = eventsFor(p), now = Date.now();
   const ev = all.filter(e => e.t >= t0 - 8 * 3600000 && e.t <= t1 + 8 * 3600000);
   const inside = ev.filter(e => e.t >= t0 && e.t < t1);
@@ -265,7 +294,9 @@ function drawChart(p, t0, t1, days) {
     svg.append(sv("line", { x1: nx, x2: nx, y1: TOP, y2: TOP + ph, class: "nowline" }));
     if (v != null) svg.append(sv("circle", { cx: nx, cy: y(v), r: 6, class: "now" }));
     const right = nx > W - R - 60;
-    svg.append(sv("text", { x: nx + (right ? -8 : 8), y: TOP + 12, class: "lbl", "text-anchor": right ? "end" : "start" }, T.now));
+    // Put the label at the bottom when a high-water label is close by at the top.
+    const crowded = days <= 3 && inside.some(e => e.hi && Math.abs(x(e.t) - nx) < 70);
+    svg.append(sv("text", { x: nx + (right ? -8 : 8), y: crowded ? TOP + ph - 8 : TOP + 12, class: "lbl", "text-anchor": right ? "end" : "start" }, T.now));
   }
 
   for (const e of inside) {
@@ -297,8 +328,11 @@ function drawChart(p, t0, t1, days) {
       tip.textContent = `${T.wd(t)} ${at(t)} · ${num(v)} m`;
       tip.hidden = false;
     };
-    hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", leave);
-    hit.addEventListener("pointerenter", () => { chartHover = true; }); hit.addEventListener("pointerleave", () => { chartHover = false; });
+    chartLeave = () => { leave(); chartHover = false; };
+    hit.addEventListener("pointermove", move);
+    hit.addEventListener("pointerdown", ev2 => { chartHover = true; move(ev2); });
+    hit.addEventListener("pointerenter", () => { chartHover = true; });
+    hit.addEventListener("pointerleave", ev2 => { if (ev2.pointerType !== "touch") chartLeave(); });
   }
   box.append(svg);
 }
@@ -314,15 +348,17 @@ function fillMonthPicker() {
   monthSel.textContent = "";
   for (const t of monthKeys) { const m = T.monthYear(t); monthSel.append(el("option", { value: t, textContent: m[0].toUpperCase() + m.slice(1) })); }
 }
-{
-  const n = new Date();
-  S.month = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 1);
-  if (!monthKeys.includes(S.month)) S.month = S.month > monthKeys.at(-1) ? monthKeys.at(-1) : monthKeys[0];
-}
-monthSel.onchange = () => { S.month = +monthSel.value; renderMonth(); };
-const stepMonth = k => { const i = monthKeys.indexOf(S.month) + k; if (i >= 0 && i < monthKeys.length) { S.month = monthKeys[i]; renderMonth(); } };
-document.getElementById("m-prev").onclick = () => stepMonth(-1);
-document.getElementById("m-next").onclick = () => stepMonth(1);
+// The month of today, within the data. The table follows it until the user picks another month.
+const thisMonth = () => {
+  const n = new Date(), m = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 1);
+  return monthKeys.includes(m) ? m : m > monthKeys.at(-1) ? monthKeys.at(-1) : monthKeys[0];
+};
+S.month = thisMonth();
+const setMonth = m => { S.month = m; S.followMonth = m === thisMonth(); renderMonth(); };
+monthSel.onchange = () => setMonth(+monthSel.value);
+const stepMonth = k => { const i = monthKeys.indexOf(S.month) + k; if (i >= 0 && i < monthKeys.length) setMonth(monthKeys[i]); };
+document.getElementById("m-prev").onclick = ev => { stepMonth(-1); if (ev.currentTarget.disabled) monthSel.focus(); };
+document.getElementById("m-next").onclick = ev => { stepMonth(1); if (ev.currentTarget.disabled) monthSel.focus(); };
 
 function renderMonth() {
   const p = S.port, m0 = S.month, d0 = new Date(m0);
@@ -394,13 +430,14 @@ function renderAll() {
         el("td", { className: st.rising == null ? "st" : "st " + (st.rising ? "r" : "f"),
           title: st.rising == null ? (st.gap ? T.gap : "") : st.rising ? T.risingLong : T.fallingLong,
           textContent: st.rising == null ? "–" : (st.rising ? "↑ " : "↓ ") + (st.level != null ? num(st.level) + " m" : st.rising ? T.rising : T.falling) }),
-        el("td", { textContent: cell(st.nextHi) }), el("td", { textContent: cell(st.nextLo) }));
+        ...[st.nextHi, st.nextLo].map(e => el("td", { textContent: cell(e), title: !e && st.gapAhead ? T.gap : "" })));
       tr.dataset.id = p.id;
-      tr.onclick = ev => { ev.preventDefault(); showPort(p.id); };
+      // Ctrl/Cmd/Shift-click on the link opens a new tab as usual.
+      tr.onclick = ev => { if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; ev.preventDefault(); showPort(p.id); };
       tb.append(tr);
     }
   }
-  if (focusId) tb.querySelector(`a[data-id="${focusId}"]`)?.focus();
+  if (focusId) tb.querySelector(`a[data-id="${focusId}"]`)?.focus({ preventScroll: true });
 }
 // Select a port from the table or the map, and bring its details into view.
 function showPort(id) {
@@ -410,20 +447,29 @@ function showPort(id) {
 }
 
 // ---------- Map ----------
-let map = null;
+let map = null, mapAttr = "";
 const markers = {};
 function initMap() {
   if (!window.L) { document.getElementById("map").textContent = T.mapFail; return; }
-  map = L.map("map", { scrollWheelZoom: false }).fitBounds([[63.3, -24.6], [66.6, -13.4]]);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 13,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
+  map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.25 }).fitBounds([[63.3, -24.6], [66.6, -13.4]]);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 13 }).addTo(map);
   for (const p of PORTS) {
     const m = L.circleMarker([p.lat, p.lon], { radius: p.main ? 9 : 6.5, weight: 2, fillOpacity: .9 }).addTo(map);
     // On a single-column layout the details are below the map, so scroll to them.
     m.on("click", () => matchMedia("(min-width: 1150px)").matches ? selectPort(p.id, true) : showPort(p.id));
+    m.bindTooltip("", { direction: "top" });
     markers[p.id] = m;
   }
+  langMap();
   updateMarkers();
+}
+// Map texts that Leaflet keeps in English: attribution and zoom buttons.
+function langMap() {
+  if (!map) return;
+  if (mapAttr) map.attributionControl.removeAttribution(mapAttr);
+  map.attributionControl.addAttribution(mapAttr = T.osm);
+  const zi = document.querySelector(".leaflet-control-zoom-in"), zo = document.querySelector(".leaflet-control-zoom-out");
+  for (const [b, s] of [[zi, T.zoomIn], [zo, T.zoomOut]]) if (b) { b.title = s; b.setAttribute("aria-label", s); }
 }
 function updateMarkers() {
   if (!map) return;
@@ -433,8 +479,8 @@ function updateMarkers() {
     const st = stateAt(p, now), m = markers[p.id];
     m.setStyle({ fillColor: st.rising == null ? "#8a969e" : st.rising ? rise : fall, color: p === S.port ? "#111" : "#fff" });
     const nx = [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t)[0];
-    m.unbindTooltip().bindTooltip(`<b>${p.name}</b><br>${st.rising == null ? (st.gap ? T.gap : "–") : st.rising ? T.risingLong : T.fallingLong}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
-      (nx ? `<br>${nx.hi ? T.HW : T.LW} ${at(nx.t)}` : ""), { direction: "top" });
+    m.setTooltipContent(`<b>${p.name}</b><br>${st.rising == null ? (st.gap ? T.gap : "–") : st.rising ? T.risingLong : T.fallingLong}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
+      (nx ? `<br>${nx.hi ? T.HW : T.LW} ${at(nx.t)}` : "") + (st.gapAhead && !st.gap ? `<br>${T.gapShort}` : ""));
   }
 }
 function highlightMarker() {
@@ -479,7 +525,7 @@ function setLang(code, fromUser) {
   document.getElementById("about-text").innerHTML = T.about(yrs);
   const head = document.getElementById("all-head");
   head.textContent = ""; head.append(...T.allCols.map(c => el("th", { textContent: c })));
-  fillPortPicker(); fillMonthPicker();
+  fillPortPicker(); fillMonthPicker(); langMap();
   if (S.port) { renderDetail(); renderAll(); updateMarkers(); highlightMarker(); }
 }
 
@@ -496,6 +542,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", updateMark
 // Refresh "now" every minute. Keeps the chosen date and month; moves "today" on after midnight.
 setInterval(() => {
   if (S.followToday) S.start = clampStart(dayStart(Date.now()));
+  if (S.followMonth) S.month = thisMonth();
   renderAll(); updateMarkers(); highlightMarker();
-  if (!chartHover) renderDetail();
+  renderDetail(chartHover);
 }, 60000);
