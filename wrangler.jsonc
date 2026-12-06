@@ -1,5 +1,7 @@
 {
   "name": "sjavarfoll",
+  // Cloudflare account "JAA", which holds the jaa.is zone.
+  "account_id": "f86c1d7c13e4781f5c8cde0d5bce00b2",
   "compatibility_date": "2026-12-01",
   // Static site only: index.html, app.js and data.js. tools/ and config files are kept out by .assetsignore.
   "assets": { "directory": "." },
