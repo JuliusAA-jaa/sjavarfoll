@@ -4,7 +4,7 @@
 // Nautical terms follow what sailors see in their own tide tables and pilot books.
 
 const LANGS = [
-  ["is", "Íslenska"], ["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["nb", "Norsk"]
+  ["is", "Íslenska"], ["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["da", "Dansk"], ["nb", "Norsk"]
 ];
 
 const IS_WEEKDAYS = ["Sunnudagur", "Mánudagur", "Þriðjudagur", "Miðvikudagur", "Fimmtudagur", "Föstudagur", "Laugardagur"];
@@ -283,6 +283,72 @@ const I18N = {
     donate: 'Ce site est gratuit et sans publicité. Les dons sont les bienvenus : <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Soutenir sur Ko-fi</a>',
     contact: '✉ Des questions ou des suggestions ? Écrivez à <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     footer: 'Source : Garde côtière islandaise, service hydrographique. Carte : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d’OpenStreetMap</a>.'
+  },
+
+  da: {
+    locale: "da-DK", decimal: ",", timeSep: ".", W: "V", at: "kl. ",
+    siteTitle: "Tidevand ved Island",
+    subtitle: n => `Højvande og lavvande på ${n} steder efter den islandske kystvagts tidevandstabeller`,
+    description: n => `Højvande og lavvande på ${n} steder rundt om Island efter den islandske kystvagts tidevandstabeller.`,
+    language: "Sprog",
+    map: "Kort", mapAria: "Kort over havnene. Klik på en prik for at vælge et sted.", mapFail: "Kortet kunne ikke indlæses.",
+    rising: "stigende", falling: "faldende", risingLong: "Stigende (flod)", fallingLong: "Faldende (ebbe)", mainDots: "Større prikker: standardhavne",
+    place: "Sted",
+    portTitle: p => "Tidevand i " + p.name,
+    docTitle: p => "Tidevand i " + p.name + " – Tidevand ved Island",
+    refMain: "Standardhavn (tabel I).",
+    offset: min => !min ? "på samme tid som i" : dur(min, "t", "min") + (min < 0 ? " tidligere end i" : " senere end i"),
+    refSecondary: (p, off) => `Sekundærhavn, beregnet ud fra ${p.refName} med tabel II: højvande og lavvande ${off} ${p.refName}.`,
+    timeOnly: "Tabel II giver her kun tidsforskel, ikke højde.",
+    nowLine: (rising, lvl) => ["Nu: ", rising ? "stigende (flod)" : "faldende (ebbe)", lvl == null ? "" : ` · vandstand cirka ${lvl} m over kortdatum`],
+    noToday: "Ingen tidevandsdata for i dag.",
+    gap: "Ukendt tidevandstilstand: et højvande mangler i de officielle tabeller ved årsskiftet.", gapShort: "Mangler i de officielle tabeller",
+    osm: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragydere</a>', zoomIn: "Zoom ind", zoomOut: "Zoom ud",
+    nextHigh: "Næste højvande", nextLow: "Næste lavvande",
+    today: "I dag", tomorrow: "I morgen", yesterday: "I går",
+    prevDay: "Forrige dag", nextDay: "Næste dag", date: "Dato", daysGroup: "Antal dage",
+    days: ["1 dag", "2 dage", "3 dage", "Uge"],
+    chartNote: "Højder i meter over kortdatum (tæt på middellavvande ved springtid). Tiderne er i islandsk tid (UTC, ingen sommertid).",
+    chartHint: "Bevæg musen eller fingeren hen over kurven for at aflæse højden.",
+    noTables: "Ingen tidevandstabeller for disse dage.",
+    now: "Nu",
+    chartAria: (p, t0, n) => `Vandstand i ${p.name} fra ${I18N.da.longDay(t0).toLowerCase()}, ${n} ${n === 1 ? "dag" : "dage"}`,
+    hw: "HV", lw: "LV", HW: "Højvande", LW: "Lavvande",
+    monthTitle: (p, m) => `Månedstabel for ${p.name}: ${m}`,
+    month: "Måned", prevMonth: "Forrige måned", nextMonth: "Næste måned", print: "Udskriv",
+    dayCol: "Dag", evCol: "Tid · højde",
+    monthAria: p => `Højvande (med fed) og lavvande i ${p.name}, højder i meter`,
+    table2: "Fra tabel II",
+    diffCols: ["Spring HV", "Nip HV", "Nip LV", "Spring LV"],
+    diffColsTitle: ["Middelhøjvande ved springtid", "Middelhøjvande ved niptid", "Middellavvande ved niptid", "Middellavvande ved springtid"],
+    meanAt: (p, ref) => "Middelhøjder i " + (ref ? p.refName : p.name),
+    diffFrom: p => "Højdeforskelle i forhold til " + p.refName,
+    timeDiff: "Tidsforskel",
+    timeDiffText: (p, off) => `HV og LV ${off} ${p.refName}`,
+    thorNote: "Þorlákshöfn er en standardhavn uden sekundærhavne i tabel II.",
+    allTitle: "Hele Island nu",
+    allCols: ["Sted", "Nu", "Næste HV", "Næste LV"],
+    allTime: (t, time) => `Opdateret ${I18N.da.longDay(t).toLowerCase()} kl. ${time}. ↑ stigende, ↓ faldende, ● standardhavn. Klik på et sted for detaljer.`,
+    groups: {
+      reykjavik: "Sydvest og vest (standardhavn: Reykjavík)", thorlakshofn: "Syd",
+      isafjordur: "Vestfjordene (standardhavn: Ísafjörður)", siglufjordur: "Nord (standardhavn: Siglufjörður)", djupivogur: "Øst (standardhavn: Djúpivogur)"
+    },
+    aboutTitle: "Om data",
+    about: (years) => `
+      <p>Alle tal stammer fra <b>tidevandstabellerne fra den islandske kystvagt</b> (Landhelgisgæsla Íslands) for ${years}.
+         Tabel I giver tid og højde for højvande og lavvande hver dag i året i fem standardhavne: Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur og Þorlákshöfn.
+         Tabel II giver tids- og højdeforskelle for sekundærhavne. Højderne dér interpoleres mellem forskellene ved springtid og niptid ud fra tidevandsforskellen i standardhavnen.</p>
+      <p>Kurven følger en halv cosinusbølge mellem højvande og lavvande, efter samme regel som tabel III.
+         Tallene for sekundærhavne bygger på færre observationer og er mindre nøjagtige end tabel I.</p>
+      <p>Tabellerne gælder for normalt lufttryk. Falder lufttrykket 10 hPa, stiger vandstanden cirka 0,1 m, og omvendt.
+         Pålandsvind og lavtryk hæver vandstanden; fralandsvind og højtryk sænker den.</p>
+      <p>For Hvammsfjarðarröst giver tabel II kun tidsforskel, så dér vises tider uden højder.
+         I de officielle tabeller mangler højvandet i Þorlákshöfn omkring midnat natten til 1. januar 2027, fordi det falder mellem de to år.</p>
+      <p><b>Må ikke anvendes til navigation.</b> Brug de officielle tabeller på <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
+    and: "og",
+    donate: 'Siden er gratis og uden reklamer. Bidrag modtages med tak: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Støt på Ko-fi</a>',
+    contact: '✉ Spørgsmål eller forslag? Skriv til <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
+    footer: 'Kilde: Den islandske kystvagt, afdelingen for søopmåling og sejladssikkerhed. Kort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragydere</a>.'
   },
 
   nb: {

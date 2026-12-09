@@ -29,7 +29,7 @@ const num = (v, d = 1) => { let s = v.toFixed(d).replace(/^-(0\.0+)$/, "$1"); if
 // Round to 0.1 m, halves away from zero (as in printed tables), robust to float noise like 1.15.
 const round1 = v => Math.sign(v) * Math.round(Math.abs(v) * 10 + 1e-9) / 10;
 const signed = v => { const r = round1(v); return (r > 0 ? "+" : r < 0 ? "−" : "") + num(Math.abs(r)); };
-const hm = t => { const d = new Date(t); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
+const hm = t => { const d = new Date(t); return String(d.getUTCHours()).padStart(2, "0") + (T.timeSep || ":") + String(d.getUTCMinutes()).padStart(2, "0"); };
 const ymd = t => new Date(t).toISOString().slice(0, 10);
 const dayStart = t => Date.parse(ymd(t) + "T00:00:00Z");
 const longDay = t => T.longDay(t);
@@ -528,6 +528,7 @@ const FLAGS = {
   en: `<svg viewBox="0 0 60 30" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/>` +
       `<path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="2"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg>`,
   de: `<svg viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#dd0000"/><rect y="2" width="5" height="1" fill="#ffce00"/></svg>`,
+  da: `<svg viewBox="0 0 37 28" aria-hidden="true"><rect width="37" height="28" fill="#c8102e"/><path d="M14 0v28M0 14h37" stroke="#fff" stroke-width="4"/></svg>`,
   fr: `<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ed2939"/></svg>`
 };
 for (const [code, label] of LANGS) {
@@ -538,7 +539,7 @@ for (const [code, label] of LANGS) {
 }
 function pickLang() {
   const q = new URLSearchParams(location.search).get("lang");
-  const norm = c => { c = (c || "").toLowerCase().split("-")[0]; return ["no", "nn", "da", "sv"].includes(c) ? "nb" : c; }; // Danes and Swedes read Norwegian easily
+  const norm = c => { c = (c || "").toLowerCase().split("-")[0]; return ["no", "nn", "sv"].includes(c) ? "nb" : c; }; // Swedes read Norwegian easily
   const ok = c => typeof c === "string" && Object.hasOwn(I18N, c);
   if (ok(norm(q))) return norm(q);
   try { const s = localStorage.getItem("lang"); if (ok(s)) return s; } catch (e) {}

@@ -39,6 +39,7 @@
   .langs a { display: inline-flex; align-items: center; gap: .35rem; }
   .langs .flag svg { display: block; width: 1.35em; height: .95em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
   .langs a:hover { background: rgba(255,255,255,.15); }
+  @media (max-width: 600px) { .langs { gap: .25rem; } .langs a { padding: .15rem .32rem; gap: .25rem; font-size: .82rem; } .langs .flag svg { width: 1.2em; height: .85em; } }
   .langs a[aria-current=true] { background: #fff; color: var(--accent); }
   @media (prefers-color-scheme: dark) { .langs a[aria-current=true] { color: #123247; } }
   .langs a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
