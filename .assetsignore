@@ -11,5 +11,6 @@ wrangler.jsonc
 README.md
 *.pdf
 *.txt
+!robots.txt
 .env*
 .dev.vars

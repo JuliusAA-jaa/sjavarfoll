@@ -173,7 +173,8 @@ function selectPort(id, fromUser) {
 // keepChart: the minute refresh leaves the chart alone while the pointer reads it.
 function renderDetail(keepChart = false) {
   const p = S.port, now = Date.now();
-  document.title = T.docTitle(p);
+  // Before a place is picked (as search engines see the page) the title names the whole site.
+  document.title = location.hash ? T.docTitle(p) : T.homeTitle(PORTS.length);
   document.getElementById("p-title").textContent = T.portTitle(p);
   const pos = `${Math.floor(p.lat)}°${String(Math.round(p.lat % 1 * 60)).padStart(2, "0")}′N, ${Math.floor(-p.lon)}°${String(Math.round(-p.lon % 1 * 60)).padStart(2, "0")}′${T.W}`;
   let ref = (p.main ? T.refMain : T.refSecondary(p, T.offset(p.min))) + " ";
@@ -561,6 +562,8 @@ function setLang(code, fromUser) {
   document.querySelectorAll(".seg button").forEach((b, i) => b.textContent = T.days[i]);
   document.getElementById("subtitle").textContent = T.subtitle(PORTS.length);
   document.querySelector('meta[name=description]').content = T.description(PORTS.length);
+  // Each language version is its own address for search engines (the bare address stays as it is).
+  if (new URLSearchParams(location.search).has("lang")) document.querySelector('link[rel=canonical]').href = "https://sjavarfoll.jaa.is/?lang=" + code;
   const yrs = YEARS.length > 1 ? YEARS.slice(0, -1).join(", ") + " " + T.and + " " + YEARS.at(-1) : YEARS[0];
   document.getElementById("about-text").innerHTML = T.about(yrs) + `<p>${T.donate}<br>${T.contact}</p>`; // trusted texts from i18n.js
   const head = document.getElementById("all-head");
