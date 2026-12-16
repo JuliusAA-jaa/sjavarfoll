@@ -12,19 +12,20 @@
 <link rel="alternate" hreflang="fr" href="https://sjavarfoll.jaa.is/?lang=fr">
 <link rel="alternate" hreflang="da" href="https://sjavarfoll.jaa.is/?lang=da">
 <link rel="alternate" hreflang="nb" href="https://sjavarfoll.jaa.is/?lang=nb">
+<link rel="alternate" hreflang="fo" href="https://sjavarfoll.jaa.is/?lang=fo">
 <link rel="alternate" hreflang="x-default" href="https://sjavarfoll.jaa.is/">
 <meta name="theme-color" content="#082640">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sjávarföll við Ísland · Tides of Iceland">
 <meta property="og:title" content="Tides of Iceland · Sjávarföll við Ísland">
-<meta property="og:description" content="Tide times and tide tables for 50 harbours around Iceland, from the Icelandic Coast Guard tables. In Icelandic, English, German, French, Danish and Norwegian.">
+<meta property="og:description" content="Tide times and tide tables for Iceland (Icelandic Coast Guard), the Faroe Islands and Greenland (DMI). In Icelandic, English, German, French, Danish, Norwegian and Faroese.">
 <meta property="og:url" content="https://sjavarfoll.jaa.is/">
 <meta property="og:image" content="https://sjavarfoll.jaa.is/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tides of Iceland – sjavarfoll.jaa.is">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Sjávarföll við Ísland · Tides of Iceland","alternateName":["Tides of Iceland","Sjávarföll við Ísland","Tidevand ved Island","Gezeiten in Island","Marées en Islande","Tidevann på Island"],"url":"https://sjavarfoll.jaa.is/","inLanguage":["is","en","de","fr","da","nb"],"description":"Tide times and tide tables for 50 harbours around Iceland, based on the Icelandic Coast Guard (Landhelgisgæsla Íslands) tide tables."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Sjávarföll við Ísland · Tides of Iceland","alternateName":["Tides of Iceland","Sjávarföll við Ísland","Tidevand ved Island","Gezeiten in Island","Marées en Islande","Tidevann på Island","Tides of the Faroe Islands","Sjóvarfall í Føroyum","Tides of Greenland","Tidevand i Grønland"],"url":"https://sjavarfoll.jaa.is/","inLanguage":["is","en","de","fr","da","nb","fo"],"description":"Tide times and tide tables for 50 harbours around Iceland, based on the Icelandic Coast Guard (Landhelgisgæsla Íslands) tide tables, and for the Faroe Islands and Greenland, based on data from DMI."}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="">
 <style>
   :root {
@@ -64,6 +65,18 @@
   @media (prefers-color-scheme: dark) { .langs a[aria-current=true] { color: #123247; } }
   .langs a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   header p { margin: .2rem 0 0; opacity: .9; }
+  /* Country switch */
+  .landbar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+  .lands { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); box-shadow: 0 1px 3px rgba(8, 38, 64, .06); }
+  .lands a { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .9rem; color: var(--ink); text-decoration: none; font-weight: 600; border-right: 1px solid var(--line); }
+  .lands a:last-child { border-right: 0; }
+  .lands a:hover { background: var(--area); }
+  .lands a[aria-current=true] { background: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { .lands a[aria-current=true] { color: #0f171d; } }
+  .lands a:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .lands .flag svg { display: block; width: 1.4em; height: 1em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+  #land-status { margin: 0; }
+  @media (max-width: 600px) { .lands a { padding: .4rem .55rem; gap: .3rem; font-size: .92rem; } }
   main { max-width: 1200px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
   section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; min-width: 0; }
   h2 { margin: 0 0 .4rem; font: 700 1.45rem/1.25 var(--serif); }
@@ -159,7 +172,7 @@
   #p-title:focus { outline: none; }
   @media print {
     :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --rise: #000; --fall: #000; --area: #fff; }
-    header, #map-sec, .controls, #all-sec, #about, footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
+    header, .landbar, #map-sec, .controls, #all-sec, #about, footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
     body { background: #fff; font-size: 12px; } section { border: 0; padding: 0; background: #fff; } main { padding: 0; }
     th, td { padding: .15rem .4rem; } tr { break-inside: avoid; }
     .days tr.past { opacity: 1; } .days tr.today, .days tr.today th[scope=row] { background: none; }
@@ -183,7 +196,7 @@
         <svg class="compass" viewBox="-50 -50 100 100" aria-hidden="true">
         <circle r="47" fill="rgba(255,255,255,.08)" stroke="#e9d9a6" stroke-width="1.5"/><circle r="40" fill="none" stroke="#e9d9a6" stroke-width=".8" stroke-dasharray="1.2 3.0"/><g transform="rotate(45)"><path d="M0 -28L6 -6L0 0Z" fill="#cfe3f1"/><path d="M0 -28L-6 -6L0 0Z" fill="#7fa9c8"/></g><g transform="rotate(135)"><path d="M0 -28L6 -6L0 0Z" fill="#cfe3f1"/><path d="M0 -28L-6 -6L0 0Z" fill="#7fa9c8"/></g><g transform="rotate(225)"><path d="M0 -28L6 -6L0 0Z" fill="#cfe3f1"/><path d="M0 -28L-6 -6L0 0Z" fill="#7fa9c8"/></g><g transform="rotate(315)"><path d="M0 -28L6 -6L0 0Z" fill="#cfe3f1"/><path d="M0 -28L-6 -6L0 0Z" fill="#7fa9c8"/></g><g transform="rotate(90)"><path d="M0 -44L8 -8L0 0Z" fill="#ffffff"/><path d="M0 -44L-8 -8L0 0Z" fill="#b9d4e8"/></g><g transform="rotate(180)"><path d="M0 -44L8 -8L0 0Z" fill="#ffffff"/><path d="M0 -44L-8 -8L0 0Z" fill="#b9d4e8"/></g><g transform="rotate(270)"><path d="M0 -44L8 -8L0 0Z" fill="#ffffff"/><path d="M0 -44L-8 -8L0 0Z" fill="#b9d4e8"/></g><g transform="rotate(0)"><path d="M0 -44L8 -8L0 0Z" fill="#f3cf63"/><path d="M0 -44L-8 -8L0 0Z" fill="#c9a227"/></g><circle r="3.2" fill="#082640" stroke="#e9d9a6" stroke-width="1"/></svg>
         <div>
-          <h1 data-t="siteTitle">Sjávarföll við Ísland</h1>
+          <h1 id="site-title">Sjávarföll við Ísland</h1>
           <p id="subtitle">Flóð og fjara á 50 stöðum samkvæmt sjávarfallatöflum Landhelgisgæslunnar</p>
         </div>
       </div>
@@ -196,11 +209,15 @@
   </svg>
 </header>
 <main>
+  <div class="landbar">
+    <nav class="lands" id="lands" aria-label="Land"></nav>
+    <p class="muted" id="land-status" role="status"></p>
+  </div>
   <div class="top">
     <section id="map-sec">
       <h2 data-t="map">Kort</h2>
       <div id="map" role="region" data-t-aria="mapAria" aria-label="Kort af höfnum. Veldu stað með því að smella á punkt."></div>
-      <div class="legend"><span class="r" data-t="risingLong">Aðfall (hækkandi)</span><span class="f" data-t="fallingLong">Útfall (lækkandi)</span><span data-t="mainDots">Stærri punktar: aðalhafnir</span></div>
+      <div class="legend"><span class="r" data-t="risingLong">Aðfall (hækkandi)</span><span class="f" data-t="fallingLong">Útfall (lækkandi)</span><span id="legend-main" data-t="mainDots">Stærri punktar: aðalhafnir</span></div>
     </section>
 
     <section id="detail">
@@ -226,7 +243,7 @@
         </div>
       </div>
       <div class="chart-wrap"><div class="chart" id="chart"></div></div>
-      <p class="src chart-note"><span data-t="chartNote">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT).</span> <span id="chart-note-hint" data-t="chartHint">Færðu músina eða fingurinn yfir línuritið til að lesa hæðina.</span></p>
+      <p class="src chart-note"><span id="chart-note-text">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT).</span> <span id="chart-note-hint" data-t="chartHint">Færðu músina eða fingurinn yfir línuritið til að lesa hæðina.</span></p>
 
       <h3 id="m-title">Mánaðartafla</h3>
       <div class="controls mctl">
@@ -237,13 +254,13 @@
       </div>
       <div class="wrap"><table class="days" id="m-table"></table></div>
 
-      <h3 data-t="table2">Úr töflu II</h3>
+      <h3 id="t2-title">Úr töflu II</h3>
       <div class="wrap"><table class="diff" id="p-diff"></table></div>
     </section>
   </div>
 
   <section id="all-sec">
-    <h2 data-t="allTitle">Allt landið núna</h2>
+    <h2 id="all-title">Allt landið núna</h2>
     <p class="src" id="all-time"></p>
     <div class="wrap"><table id="all">
       <thead><tr id="all-head"><th>Staður</th><th>Núna</th><th>Næsta flóð</th><th>Næsta fjara</th></tr></thead>
@@ -259,11 +276,13 @@
 <footer>
   <p class="donate" data-t-html="donate"></p>
   <p class="donate" data-t-html="contact"></p>
-  <p data-t-html="footer">Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright">þátttakendur í OpenStreetMap</a>.</p>
+  <p data-t-html="footer">Heimild fyrir Ísland: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright">þátttakendur í OpenStreetMap</a>.</p>
+  <p id="footer-dmi"></p>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
 <script src="data.js"></script>
+<script src="dmi.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>

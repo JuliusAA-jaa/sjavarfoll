@@ -4,14 +4,21 @@
 // Nautical terms follow what sailors see in their own tide tables and pilot books.
 
 const LANGS = [
-  ["is", "Íslenska"], ["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["da", "Dansk"], ["nb", "Norsk"]
+  ["is", "Íslenska"], ["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["da", "Dansk"], ["nb", "Norsk"], ["fo", "Føroyskt"]
 ];
+// Greenlandic is a draft until a native speaker has read it: reachable only with ?lang=kl, not in the language list.
+const LANGS_HIDDEN = [["kl", "Kalaallisut"]];
 
 const IS_WEEKDAYS = ["Sunnudagur", "Mánudagur", "Þriðjudagur", "Miðvikudagur", "Fimmtudagur", "Föstudagur", "Laugardagur"];
 const IS_WD_SHORT = ["Sun", "Mán", "Þri", "Mið", "Fim", "Fös", "Lau"];
 const IS_WD_ACC = ["sunnudaginn", "mánudaginn", "þriðjudaginn", "miðvikudaginn", "fimmtudaginn", "föstudaginn", "laugardaginn"];
 const IS_WD_DAT = ["sunnudeginum", "mánudeginum", "þriðjudeginum", "miðvikudeginum", "fimmtudeginum", "föstudeginum", "laugardeginum"];
 const IS_MONTHS = ["janúar", "febrúar", "mars", "apríl", "maí", "júní", "júlí", "ágúst", "september", "október", "nóvember", "desember"];
+// Faroese names (browsers do not all have Faroese date formats).
+const FO_WEEKDAYS = ["sunnudagur", "mánadagur", "týsdagur", "mikudagur", "hósdagur", "fríggjadagur", "leygardagur"];
+const FO_WD_SHORT = ["sun", "mán", "týs", "mik", "hós", "frí", "ley"];
+const FO_MONTHS = ["januar", "februar", "mars", "apríl", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
+const cap1 = s => s[0].toUpperCase() + s.slice(1);
 
 // Duration "1 h 15 min" in each language.
 const dur = (min, h, m) => { const a = Math.abs(min), H = Math.floor(a / 60), M = a % 60; return [H ? H + " " + h : "", M ? M + " " + m : ""].filter(Boolean).join(" "); };
@@ -23,16 +30,17 @@ const I18N = {
     shortDay: t => { const d = new Date(t); return IS_WD_SHORT[d.getUTCDay()] + " " + d.getUTCDate() + "."; },
     wd: t => IS_WD_SHORT[new Date(t).getUTCDay()],
     monthYear: t => { const d = new Date(t); return IS_MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); },
+    fullDate: t => { const d = new Date(t); return d.getUTCDate() + ". " + IS_MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); },
     siteTitle: "Sjávarföll við Ísland",
-    subtitle: n => `Flóð og fjara á ${n} stöðum samkvæmt sjávarfallatöflum Landhelgisgæslunnar`,
-    description: n => `Flóðatöflur fyrir ${n} hafnir við Ísland: flóð og fjara, sjávarhæð núna, línurit og mánaðartöflur samkvæmt sjávarfallatöflum Landhelgisgæslunnar.`,
-    homeTitle: n => `Sjávarföll við Ísland – flóðatöflur fyrir ${n} hafnir`,
+    subtitle: (n, c) => c === "is" ? `Flóð og fjara á ${n} stöðum samkvæmt sjávarfallatöflum Landhelgisgæslunnar` : `Flóð og fjara á ${n} stöðum samkvæmt sjávarfallatöflum DMI, dönsku veðurstofunnar`,
+    description: (n, c) => c === "is" ? `Flóðatöflur fyrir ${n} hafnir við Ísland: flóð og fjara, sjávarhæð núna, línurit og mánaðartöflur samkvæmt sjávarfallatöflum Landhelgisgæslunnar.` : `Flóðatöflur fyrir ${n} staði ${c === "fo" ? "í Færeyjum" : "á Grænlandi"}: flóð og fjara, sjávarhæð núna, línurit og mánaðartöflur samkvæmt sjávarfallatöflum DMI.`,
+    homeTitle: (n, c) => `${I18N.is.titles[c]} – flóðatöflur fyrir ${n} ${c === "is" ? "hafnir" : "staði"}`,
     language: "Tungumál",
     map: "Kort", mapAria: "Kort af höfnum. Veldu stað með því að smella á punkt.", mapFail: "Kortið náði ekki að hlaðast.",
     rising: "aðfall", falling: "útfall", risingLong: "Aðfall (hækkandi)", fallingLong: "Útfall (lækkandi)", mainDots: "Stærri punktar: aðalhafnir",
     place: "Staður",
     portTitle: p => "Flóð og fjara " + p.on,
-    docTitle: p => "Sjávarföll " + p.on,
+    docTitle: p => "Sjávarföll " + p.on + (p.c === "is" ? "" : " – " + I18N.is.titles[p.c]),
     refMain: "Aðalhöfn í töflu I.",
     offset: min => !min ? "á sama tíma og" : dur(min, "klst.", "mín.") + (min < 0 ? " fyrr en" : " síðar en"),
     refSecondary: (p, off) => `Reiknað frá ${p.refFrom} með töflu II: flóð og fjara ${off} ${p.refOn}.`,
@@ -68,7 +76,8 @@ const I18N = {
     allTime: (t, time) => { const d = new Date(t); return `Staðan ${IS_WD_ACC[d.getUTCDay()]} ${d.getUTCDate()}. ${IS_MONTHS[d.getUTCMonth()]} kl. ${time}. ↑ aðfall, ↓ útfall, ● aðalhöfn. Smelltu á stað til að sjá nánar.`; },
     groups: {
       reykjavik: "Suðvesturland og Vesturland (miðað við Reykjavík)", thorlakshofn: "Suðurland",
-      isafjordur: "Vestfirðir (miðað við Ísafjörð)", siglufjordur: "Norðurland (miðað við Siglufjörð)", djupivogur: "Austurland (miðað við Djúpavog)"
+      isafjordur: "Vestfirðir (miðað við Ísafjörð)", siglufjordur: "Norðurland (miðað við Siglufjörð)", djupivogur: "Austurland (miðað við Djúpavog)",
+      "fo": "Færeyjar", "gl-s": "Vestur-Grænland sunnan 65°N", "gl-m": "Vestur-Grænland frá 65°N að Diskóflóa", "gl-n": "Diskóflói og norður úr", "gl-e": "Austur-Grænland"
     },
     aboutTitle: "Um gögnin",
     about: (years) => `
@@ -85,21 +94,41 @@ const I18N = {
     and: "og",
     donate: 'Vefurinn er ókeypis og án auglýsinga. Framlög eru vel þegin: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Styrkja á Ko-fi</a>',
     contact: '✉ Spurningar eða ábendingar? Sendu póst á <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
-    footer: 'Heimild: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">þátttakendur í OpenStreetMap</a>.'
+    titles: { is: "Sjávarföll við Ísland", fo: "Sjávarföll við Færeyjar", gl: "Sjávarföll við Grænland" },
+    countries: { is: "Ísland", fo: "Færeyjar", gl: "Grænland" }, countryNav: "Land",
+    allTitles: { is: "Allt landið núna", fo: "Allar Færeyjar núna", gl: "Allt Grænland núna" },
+    loading: "Sæki gögn…", loadFail: "Ekki tókst að sækja gögnin. Reyndu aftur.",
+    refDmi: (p, zone, ser) => `Spá DMI. Tímar eru staðartími (${zone}).` + (ser ? ` Byggt á ${ser[2]} daga mælingum ${ser[0] === ser[1] ? "árið " + ser[0] : ser[0] + "–" + ser[1]}.` : ""),
+    chartNoteDmi: zone => `Sjávarhæð í metrum yfir lægstu stjarnfræðilegu fjöru (LAT), sem er 0 sjókorta. Tímar eru staðartími (${zone}).`,
+    levelsTitle: "Viðmiðunarhæðir", lvCol: "Hæð yfir LAT",
+    lvNames: { HAT: "Hæsta stjarnfræðilega flóð (HAT)", MHWS: "Meðalstórstraumsflóð", MHW: "Meðalflóð", MSL: "Meðalsjávarborð", MLW: "Meðalfjara", MLWS: "Meðalstórstraumsfjara", LAT: "Lægsta stjarnfræðilega fjara (LAT)" },
+    aboutDmi: (c, years, date) => `
+      <p>Allar tölur fyrir ${c === "fo" ? "Færeyjar" : "Grænland"} koma úr <b>sjávarfallatöflum DMI</b> (Danmarks Meteorologiske Institut) fyrir ${years}, sóttum ${date}.
+         DMI reiknar þær út frá sjávarfallastuðlum sem byggja á mældri sjávarhæð.${c === "gl" ? " Sumar grænlenskar stöðvar byggja aðeins á fárra mánaða mælingum; við hvern stað kemur fram á hve mörgum dögum spáin byggir." : ""}</p>
+      <p>Flóð og fjara í töflunum eru þau sem DMI gefur upp. Línuritið fylgir tíu mínútna spá DMI.
+         Í smástreymi telur DMI aðeins með hæðir og lægðir þar sem munurinn er að minnsta kosti jafn stór og helsti sólarliðurinn (S2), svo línuritið getur risið og hnigið lítillega milli flóðs og fjöru í töflunni.
+         Þar sem tafla eins árs mætir þeirri næstu vantar í töflur DMI flóðið eða fjöruna sem fellur á áramótin; það er tekið úr tíu mínútna spánni.</p>
+      <p>Hæð er í metrum yfir lægstu stjarnfræðilegu fjöru (LAT), sem er 0 sjókorta. Tímar eru staðartími með sumartíma.
+         DMI gefur ${c === "fo" ? "Færeyjar upp í UTC" : "Grænland upp í UTC−2"} og hér er því breytt í staðartíma.${c === "gl" ? " Á Grænlandi er það Nuuk-tími, nema í Danmarkshavn (UTC) og Pituffik (UTC−4, á sumrin UTC−3)." : ""}</p>
+      <p>Töflurnar sýna aðeins stjarnfræðileg sjávarföll. Vindur, loftþrýstingur og straumar geta breytt sjávarhæð verulega.</p>
+      <p><b>Ekki ætlað til siglinga.</b> Notið opinberu töflurnar á <a href="https://www.dmi.dk/hav-og-is/temaforside-tidevand/tidevandstabeller" target="_blank" rel="noopener">dmi.dk</a>.
+         Heimild: DMI. Byggt á gögnum frá DMI sem unnið hefur verið úr. Leyfi: <a href="https://creativecommons.org/licenses/by/4.0/deed.is" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`,
+    footerDmi: date => `Heimild fyrir Færeyjar og Grænland: DMI (Danmarks Meteorologiske Institut), sjávarfallatöflur sóttar ${date}. Byggt á gögnum frá DMI sem unnið hefur verið úr. Leyfi: <a href="https://creativecommons.org/licenses/by/4.0/deed.is" target="_blank" rel="noopener">CC BY 4.0</a>.`,
+    footer: 'Heimild fyrir Ísland: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">þátttakendur í OpenStreetMap</a>.'
   },
 
   en: {
     locale: "en-GB", decimal: ".", W: "W", at: "",
     siteTitle: "Tides of Iceland",
-    subtitle: n => `High and low water at ${n} places, from the Icelandic Coast Guard tide tables`,
-    description: n => `Tide times and tide tables for ${n} harbours around Iceland: high and low water, current water level, tide curves and monthly tables from the Icelandic Coast Guard.`,
-    homeTitle: n => `Tides of Iceland – tide times and tide tables for ${n} harbours`,
+    subtitle: (n, c) => c === "is" ? `High and low water at ${n} places, from the Icelandic Coast Guard tide tables` : `High and low water at ${n} places, from the tide tables of DMI (Danish Meteorological Institute)`,
+    description: (n, c) => c === "is" ? `Tide times and tide tables for ${n} harbours around Iceland: high and low water, current water level, tide curves and monthly tables from the Icelandic Coast Guard.` : `Tide times and tide tables for ${n} places in ${c === "fo" ? "the Faroe Islands" : "Greenland"}: high and low water, current water level, tide curves and monthly tables from DMI.`,
+    homeTitle: (n, c) => `${I18N.en.titles[c]} – tide times and tide tables for ${n} ${c === "is" ? "harbours" : "places"}`,
     language: "Language",
     map: "Map", mapAria: "Map of the ports. Click a dot to choose a place.", mapFail: "The map could not be loaded.",
     rising: "rising", falling: "falling", risingLong: "Rising (flood)", fallingLong: "Falling (ebb)", mainDots: "Larger dots: standard ports",
     place: "Place",
     portTitle: p => "Tides at " + p.name,
-    docTitle: p => "Tides at " + p.name + " – Tides of Iceland",
+    docTitle: p => "Tides at " + p.name + " – " + I18N.en.titles[p.c],
     refMain: "Standard port (Table I).",
     offset: min => !min ? "at the same time as at" : dur(min, "h", "min") + (min < 0 ? " earlier than at" : " later than at"),
     refSecondary: (p, off) => `Secondary port, computed from ${p.refName} with Table II: high and low water ${off} ${p.refName}.`,
@@ -135,7 +164,8 @@ const I18N = {
     allTime: (t, time) => `As of ${I18N.en.longDay(t)}, ${time}. ↑ rising, ↓ falling, ● standard port. Click a place for details.`,
     groups: {
       reykjavik: "South-west and west (standard port: Reykjavík)", thorlakshofn: "South",
-      isafjordur: "Westfjords (standard port: Ísafjörður)", siglufjordur: "North (standard port: Siglufjörður)", djupivogur: "East (standard port: Djúpivogur)"
+      isafjordur: "Westfjords (standard port: Ísafjörður)", siglufjordur: "North (standard port: Siglufjörður)", djupivogur: "East (standard port: Djúpivogur)",
+      "fo": "Faroe Islands", "gl-s": "West Greenland south of 65° N", "gl-m": "West Greenland from 65° N to Disko Bay", "gl-n": "Disko Bay and further north", "gl-e": "East Greenland"
     },
     aboutTitle: "About the data",
     about: (years) => `
@@ -152,21 +182,41 @@ const I18N = {
     and: "and",
     donate: 'This site is free and ad-free. Donations are welcome: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Support on Ko-fi</a>',
     contact: '✉ Questions or suggestions? Email <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
-    footer: 'Source: Icelandic Coast Guard, Hydrographic Department. Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.'
+    titles: { is: "Tides of Iceland", fo: "Tides of the Faroe Islands", gl: "Tides of Greenland" },
+    countries: { is: "Iceland", fo: "Faroe Islands", gl: "Greenland" }, countryNav: "Country",
+    allTitles: { is: "All of Iceland now", fo: "All of the Faroe Islands now", gl: "All of Greenland now" },
+    loading: "Loading data…", loadFail: "The data could not be loaded. Please try again.",
+    refDmi: (p, zone, ser) => `DMI tide station. Times are local time (${zone}).` + (ser ? ` Predictions based on ${ser[2]} days of measurements (${ser[0] === ser[1] ? ser[0] : ser[0] + "–" + ser[1]}).` : ""),
+    chartNoteDmi: zone => `Heights in metres above lowest astronomical tide (LAT), the chart datum. Times are local time (${zone}).`,
+    levelsTitle: "Reference levels", lvCol: "Height above LAT",
+    lvNames: { HAT: "Highest astronomical tide (HAT)", MHWS: "Mean high water springs", MHW: "Mean high water", MSL: "Mean sea level", MLW: "Mean low water", MLWS: "Mean low water springs", LAT: "Lowest astronomical tide (LAT)" },
+    aboutDmi: (c, years, date) => `
+      <p>All figures for ${c === "fo" ? "the Faroe Islands" : "Greenland"} come from the <b>tide tables of DMI</b> (Danish Meteorological Institute) for ${years}, fetched ${date}.
+         DMI computes them from harmonic constituents based on measured water levels.${c === "gl" ? " Some stations in Greenland rest on only a few months of measurements; each place shows how many days its predictions are based on." : ""}</p>
+      <p>The high and low waters listed are DMI's. The curve follows DMI's 10-minute prediction.
+         Around neap tide DMI lists only turning points with a range at least as large as the main solar constituent (S2), so the curve can rise and fall a little between listed high and low waters.
+         Where one year's table meets the next, DMI's tables leave out the turning point that falls on the turn of the year; it is taken from the 10-minute prediction.</p>
+      <p>Heights are in metres above lowest astronomical tide (LAT), which is chart datum. Times are local time, with summer time.
+         DMI gives ${c === "fo" ? "the Faroe Islands in UTC" : "Greenland in UTC−2"}; here the times are converted to local time.${c === "gl" ? " In Greenland that is Nuuk time, except at Danmarkshavn (UTC) and Pituffik (UTC−4, summer UTC−3)." : ""}</p>
+      <p>The tables give the astronomical tide only. Wind, air pressure and currents can change the water level considerably.</p>
+      <p><b>Not for navigation.</b> Use DMI's official tables at <a href="https://www.dmi.dk/hav-og-is/temaforside-tidevand/tidevandstabeller" target="_blank" rel="noopener">dmi.dk</a>.
+         Source: DMI. Based on data from DMI, subsequently processed. Licence: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`,
+    footerDmi: date => `Source for the Faroe Islands and Greenland: DMI (Danish Meteorological Institute), tide tables fetched ${date}. Based on data from DMI, subsequently processed. Licence: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.`,
+    footer: 'Source for Iceland: Icelandic Coast Guard, Hydrographic Department. Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.'
   },
 
   de: {
     locale: "de-DE", decimal: ",", W: "W", at: "",
     siteTitle: "Gezeiten in Island",
-    subtitle: n => `Hoch- und Niedrigwasser an ${n} Orten nach den Gezeitentafeln der isländischen Küstenwache`,
-    description: n => `Gezeitentabellen für ${n} Häfen in Island: Hoch- und Niedrigwasser, aktueller Wasserstand, Gezeitenkurven und Monatstabellen nach der isländischen Küstenwache.`,
-    homeTitle: n => `Gezeiten in Island – Gezeitentabellen für ${n} Häfen`,
+    subtitle: (n, c) => c === "is" ? `Hoch- und Niedrigwasser an ${n} Orten nach den Gezeitentafeln der isländischen Küstenwache` : `Hoch- und Niedrigwasser an ${n} Orten nach den Gezeitentafeln des DMI (Dänisches Meteorologisches Institut)`,
+    description: (n, c) => c === "is" ? `Gezeitentabellen für ${n} Häfen in Island: Hoch- und Niedrigwasser, aktueller Wasserstand, Gezeitenkurven und Monatstabellen nach der isländischen Küstenwache.` : `Gezeitentabellen für ${n} Orte ${c === "fo" ? "auf den Färöern" : "in Grönland"}: Hoch- und Niedrigwasser, aktueller Wasserstand, Gezeitenkurven und Monatstabellen nach dem DMI.`,
+    homeTitle: (n, c) => `${I18N.de.titles[c]} – Gezeitentabellen für ${n} ${c === "is" ? "Häfen" : "Orte"}`,
     language: "Sprache",
     map: "Karte", mapAria: "Karte der Häfen. Klicken Sie auf einen Punkt, um einen Ort zu wählen.", mapFail: "Die Karte konnte nicht geladen werden.",
     rising: "steigend", falling: "fallend", risingLong: "Steigend (Flut)", fallingLong: "Fallend (Ebbe)", mainDots: "Größere Punkte: Bezugsorte",
     place: "Ort",
     portTitle: p => "Gezeiten in " + p.name,
-    docTitle: p => "Gezeiten in " + p.name + " – Gezeiten in Island",
+    docTitle: p => "Gezeiten in " + p.name + " – " + I18N.de.titles[p.c],
     refMain: "Bezugsort (Tafel I).",
     offset: min => !min ? "zur selben Zeit wie in" : dur(min, "Std.", "Min.") + (min < 0 ? " früher als in" : " später als in"),
     refSecondary: (p, off) => `Anschlussort zu ${p.refName}, berechnet mit Tafel II: Hoch- und Niedrigwasser ${off} ${p.refName}.`,
@@ -202,7 +252,8 @@ const I18N = {
     allTime: (t, time) => `Stand: ${I18N.de.longDay(t)}, ${time} Uhr. ↑ steigend, ↓ fallend, ● Bezugsort. Klicken Sie auf einen Ort für Details.`,
     groups: {
       reykjavik: "Südwesten und Westen (bezogen auf Reykjavík)", thorlakshofn: "Süden",
-      isafjordur: "Westfjorde (bezogen auf Ísafjörður)", siglufjordur: "Norden (bezogen auf Siglufjörður)", djupivogur: "Osten (bezogen auf Djúpivogur)"
+      isafjordur: "Westfjorde (bezogen auf Ísafjörður)", siglufjordur: "Norden (bezogen auf Siglufjörður)", djupivogur: "Osten (bezogen auf Djúpivogur)",
+      "fo": "Färöer", "gl-s": "Westgrönland südlich von 65° N", "gl-m": "Westgrönland von 65° N bis zur Diskobucht", "gl-n": "Diskobucht und weiter nördlich", "gl-e": "Ostgrönland"
     },
     aboutTitle: "Über die Daten",
     about: (years) => `
@@ -219,21 +270,41 @@ const I18N = {
     and: "und",
     donate: 'Diese Seite ist kostenlos und werbefrei. Spenden sind willkommen: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Auf Ko-fi unterstützen</a>',
     contact: '✉ Fragen oder Anregungen? Schreiben Sie an <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
-    footer: 'Quelle: Isländische Küstenwache, Abteilung für Hydrographie. Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>.'
+    titles: { is: "Gezeiten in Island", fo: "Gezeiten auf den Färöern", gl: "Gezeiten in Grönland" },
+    countries: { is: "Island", fo: "Färöer", gl: "Grönland" }, countryNav: "Land",
+    allTitles: { is: "Ganz Island jetzt", fo: "Alle Färöer jetzt", gl: "Ganz Grönland jetzt" },
+    loading: "Daten werden geladen …", loadFail: "Die Daten konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    refDmi: (p, zone, ser) => `DMI-Pegel. Zeiten in Ortszeit (${zone}).` + (ser ? ` Vorhersage auf Grundlage von ${ser[2]} Tagen Messungen (${ser[0] === ser[1] ? ser[0] : ser[0] + "–" + ser[1]}).` : ""),
+    chartNoteDmi: zone => `Höhen in Metern über dem niedrigsten Gezeitenwasserstand (LAT), dem Seekartennull. Zeiten in Ortszeit (${zone}).`,
+    levelsTitle: "Bezugswasserstände", lvCol: "Höhe über LAT",
+    lvNames: { HAT: "Höchster Gezeitenwasserstand (HAT)", MHWS: "Mittleres Springhochwasser", MHW: "Mittleres Hochwasser", MSL: "Mittlerer Wasserstand", MLW: "Mittleres Niedrigwasser", MLWS: "Mittleres Springniedrigwasser", LAT: "Niedrigster Gezeitenwasserstand (LAT)" },
+    aboutDmi: (c, years, date) => `
+      <p>Alle Werte für ${c === "fo" ? "die Färöer" : "Grönland"} stammen aus den <b>Gezeitentafeln des DMI</b> (Dänisches Meteorologisches Institut) für ${years}, abgerufen am ${date}.
+         Das DMI berechnet sie aus harmonischen Gezeitenkonstanten, die auf gemessenen Wasserständen beruhen.${c === "gl" ? " Manche Pegel in Grönland beruhen auf nur wenigen Monaten Messungen; bei jedem Ort steht, auf wie vielen Tagen die Vorhersage beruht." : ""}</p>
+      <p>Die aufgeführten Hoch- und Niedrigwasser sind die des DMI. Die Kurve folgt der 10-Minuten-Vorhersage des DMI.
+         Um die Nippzeit führt das DMI nur Wendepunkte auf, deren Hub mindestens so groß ist wie die Hauptsonnentide (S2); die Kurve kann daher zwischen den aufgeführten Hoch- und Niedrigwassern leicht steigen und fallen.
+         Wo die Tafel eines Jahres an die nächste stößt, fehlt in den Tafeln des DMI der Wendepunkt um den Jahreswechsel; er ist der 10-Minuten-Vorhersage entnommen.</p>
+      <p>Höhen in Metern über dem niedrigsten Gezeitenwasserstand (LAT), dem Seekartennull. Zeiten in Ortszeit mit Sommerzeit.
+         Das DMI gibt ${c === "fo" ? "die Färöer in UTC" : "Grönland in UTC−2"} an; hier sind die Zeiten in Ortszeit umgerechnet.${c === "gl" ? " In Grönland ist das die Zeit von Nuuk, außer in Danmarkshavn (UTC) und Pituffik (UTC−4, im Sommer UTC−3)." : ""}</p>
+      <p>Die Tafeln enthalten nur die astronomischen Gezeiten. Wind, Luftdruck und Strömung können den Wasserstand erheblich verändern.</p>
+      <p><b>Nicht für die Navigation.</b> Verwenden Sie die amtlichen Tafeln auf <a href="https://www.dmi.dk/hav-og-is/temaforside-tidevand/tidevandstabeller" target="_blank" rel="noopener">dmi.dk</a>.
+         Quelle: DMI. Auf Grundlage von Daten des DMI, weiterverarbeitet. Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`,
+    footerDmi: date => `Quelle für Färöer und Grönland: DMI (Dänisches Meteorologisches Institut), Gezeitentafeln abgerufen am ${date}. Auf Grundlage von Daten des DMI, weiterverarbeitet. Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.`,
+    footer: 'Quelle für Island: Isländische Küstenwache, Abteilung für Hydrographie. Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>.'
   },
 
   fr: {
     locale: "fr-FR", decimal: ",", W: "O", at: "",
     siteTitle: "Marées en Islande",
-    subtitle: n => `Pleines et basses mers en ${n} lieux, d’après l’annuaire des marées de la Garde côtière islandaise`,
-    description: n => `Horaires et annuaire des marées pour ${n} ports d’Islande : pleines et basses mers, hauteur d’eau actuelle, courbes et tableaux mensuels d’après la Garde côtière islandaise.`,
-    homeTitle: n => `Marées en Islande – horaires des marées pour ${n} ports`,
+    subtitle: (n, c) => c === "is" ? `Pleines et basses mers en ${n} lieux, d’après l’annuaire des marées de la Garde côtière islandaise` : `Pleines et basses mers en ${n} lieux, d’après les tables de marée du DMI (Institut météorologique danois)`,
+    description: (n, c) => c === "is" ? `Horaires et annuaire des marées pour ${n} ports d’Islande : pleines et basses mers, hauteur d’eau actuelle, courbes et tableaux mensuels d’après la Garde côtière islandaise.` : `Horaires des marées pour ${n} lieux ${c === "fo" ? "aux îles Féroé" : "au Groenland"} : pleines et basses mers, hauteur d’eau actuelle, courbes et tableaux mensuels d’après le DMI.`,
+    homeTitle: (n, c) => `${I18N.fr.titles[c]} – horaires des marées pour ${n} ${c === "is" ? "ports" : "lieux"}`,
     language: "Langue",
     map: "Carte", mapAria: "Carte des ports. Cliquez sur un point pour choisir un lieu.", mapFail: "La carte n’a pas pu être chargée.",
     rising: "montante", falling: "descendante", risingLong: "Marée montante (flot)", fallingLong: "Marée descendante (jusant)", mainDots: "Points plus grands : ports de référence",
     place: "Lieu",
     portTitle: p => "Marées à " + p.name,
-    docTitle: p => "Marées à " + p.name + " – Marées en Islande",
+    docTitle: p => "Marées à " + p.name + " – " + I18N.fr.titles[p.c],
     refMain: "Port de référence (table I).",
     offset: min => !min ? "à la même heure qu’à" : dur(min, "h", "min") + (min < 0 ? " plus tôt qu’à" : " plus tard qu’à"),
     refSecondary: (p, off) => `Port secondaire, calculé à partir de ${p.refName} avec la table II : pleines et basses mers ${off} ${p.refName}.`,
@@ -269,7 +340,8 @@ const I18N = {
     allTime: (t, time) => `Situation du ${I18N.fr.longDay(t).toLowerCase()} à ${time}. ↑ montante, ↓ descendante, ● port de référence. Cliquez sur un lieu pour le détail.`,
     groups: {
       reykjavik: "Sud-ouest et ouest (rattachés à Reykjavík)", thorlakshofn: "Sud",
-      isafjordur: "Fjords de l’Ouest (rattachés à Ísafjörður)", siglufjordur: "Nord (rattachés à Siglufjörður)", djupivogur: "Est (rattachés à Djúpivogur)"
+      isafjordur: "Fjords de l’Ouest (rattachés à Ísafjörður)", siglufjordur: "Nord (rattachés à Siglufjörður)", djupivogur: "Est (rattachés à Djúpivogur)",
+      "fo": "Îles Féroé", "gl-s": "Groenland occidental, au sud de 65° N", "gl-m": "Groenland occidental, de 65° N à la baie de Disko", "gl-n": "Baie de Disko et plus au nord", "gl-e": "Groenland oriental"
     },
     aboutTitle: "À propos des données",
     about: (years) => `
@@ -286,21 +358,41 @@ const I18N = {
     and: "et",
     donate: 'Ce site est gratuit et sans publicité. Les dons sont les bienvenus : <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Soutenir sur Ko-fi</a>',
     contact: '✉ Des questions ou des suggestions ? Écrivez à <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
-    footer: 'Source : Garde côtière islandaise, service hydrographique. Carte : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d’OpenStreetMap</a>.'
+    titles: { is: "Marées en Islande", fo: "Marées aux îles Féroé", gl: "Marées au Groenland" },
+    countries: { is: "Islande", fo: "Féroé", gl: "Groenland" }, countryNav: "Pays",
+    allTitles: { is: "Toute l’Islande maintenant", fo: "Toutes les Féroé maintenant", gl: "Tout le Groenland maintenant" },
+    loading: "Chargement des données…", loadFail: "Les données n’ont pas pu être chargées. Veuillez réessayer.",
+    refDmi: (p, zone, ser) => `Station du DMI. Heures en heure locale (${zone}).` + (ser ? ` Prédictions fondées sur ${ser[2]} jours de mesures (${ser[0] === ser[1] ? ser[0] : ser[0] + "–" + ser[1]}).` : ""),
+    chartNoteDmi: zone => `Hauteurs en mètres au-dessus de la plus basse mer astronomique (PBMA, en anglais LAT), qui est le zéro des cartes. Heures en heure locale (${zone}).`,
+    levelsTitle: "Niveaux de référence", lvCol: "Hauteur au-dessus de la PBMA",
+    lvNames: { HAT: "Plus haute mer astronomique (PHMA)", MHWS: "Pleine mer moyenne de vives-eaux", MHW: "Pleine mer moyenne", MSL: "Niveau moyen", MLW: "Basse mer moyenne", MLWS: "Basse mer moyenne de vives-eaux", LAT: "Plus basse mer astronomique (PBMA)" },
+    aboutDmi: (c, years, date) => `
+      <p>Toutes les valeurs pour ${c === "fo" ? "les îles Féroé" : "le Groenland"} proviennent des <b>tables de marée du DMI</b> (Institut météorologique danois) pour ${years}, récupérées le ${date}.
+         Le DMI les calcule à partir de constantes harmoniques fondées sur des hauteurs d’eau mesurées.${c === "gl" ? " Certaines stations du Groenland ne reposent que sur quelques mois de mesures ; chaque lieu indique sur combien de jours ses prédictions sont fondées." : ""}</p>
+      <p>Les pleines et basses mers indiquées sont celles du DMI. La courbe suit la prédiction du DMI au pas de 10 minutes.
+         En mortes-eaux, le DMI ne retient que les extrêmes dont le marnage atteint au moins celui de l’onde solaire principale (S2) : la courbe peut donc monter et descendre légèrement entre les pleines et basses mers indiquées.
+         Là où la table d’une année rejoint la suivante, il manque dans les tables du DMI l’extrême qui tombe au passage de l’année ; il est repris de la prédiction au pas de 10 minutes.</p>
+      <p>Hauteurs en mètres au-dessus de la plus basse mer astronomique (PBMA), qui est le zéro des cartes. Heures en heure locale, avec l’heure d’été.
+         Le DMI donne ${c === "fo" ? "les îles Féroé en UTC" : "le Groenland en UTC−2"} ; les heures sont ici converties en heure locale.${c === "gl" ? " Au Groenland, c’est l’heure de Nuuk, sauf à Danmarkshavn (UTC) et à Pituffik (UTC−4, UTC−3 en été)." : ""}</p>
+      <p>Les tables ne donnent que la marée astronomique. Le vent, la pression atmosphérique et les courants peuvent modifier sensiblement la hauteur d’eau.</p>
+      <p><b>Ne pas utiliser pour la navigation.</b> Utilisez les tables officielles du DMI sur <a href="https://www.dmi.dk/hav-og-is/temaforside-tidevand/tidevandstabeller" target="_blank" rel="noopener">dmi.dk</a>.
+         Source : DMI. D’après des données du DMI, retraitées. Licence : <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`,
+    footerDmi: date => `Source pour les îles Féroé et le Groenland : DMI (Institut météorologique danois), tables de marée récupérées le ${date}. D’après des données du DMI, retraitées. Licence : <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>.`,
+    footer: 'Source pour l’Islande : Garde côtière islandaise, service hydrographique. Carte : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d’OpenStreetMap</a>.'
   },
 
   da: {
     locale: "da-DK", decimal: ",", timeSep: ".", W: "V", at: "kl. ",
     siteTitle: "Tidevand ved Island",
-    subtitle: n => `Højvande og lavvande på ${n} steder efter den islandske kystvagts tidevandstabeller`,
-    description: n => `Tidevandstabeller for ${n} havne i Island: højvande og lavvande, aktuel vandstand, tidevandskurver og månedstabeller efter den islandske kystvagts tabeller.`,
-    homeTitle: n => `Tidevand ved Island – tidevandstabeller for ${n} havne`,
+    subtitle: (n, c) => c === "is" ? `Højvande og lavvande på ${n} steder efter den islandske kystvagts tidevandstabeller` : `Højvande og lavvande på ${n} steder efter DMI's tidevandstabeller`,
+    description: (n, c) => c === "is" ? `Tidevandstabeller for ${n} havne i Island: højvande og lavvande, aktuel vandstand, tidevandskurver og månedstabeller efter den islandske kystvagts tabeller.` : `Tidevandstabeller for ${n} steder ${c === "fo" ? "på Færøerne" : "i Grønland"}: højvande og lavvande, aktuel vandstand, tidevandskurver og månedstabeller efter DMI.`,
+    homeTitle: (n, c) => `${I18N.da.titles[c]} – tidevandstabeller for ${n} ${c === "is" ? "havne" : "steder"}`,
     language: "Sprog",
     map: "Kort", mapAria: "Kort over havnene. Klik på en prik for at vælge et sted.", mapFail: "Kortet kunne ikke indlæses.",
     rising: "stigende", falling: "faldende", risingLong: "Stigende (flod)", fallingLong: "Faldende (ebbe)", mainDots: "Større prikker: standardhavne",
     place: "Sted",
     portTitle: p => "Tidevand i " + p.name,
-    docTitle: p => "Tidevand i " + p.name + " – Tidevand ved Island",
+    docTitle: p => "Tidevand i " + p.name + " – " + I18N.da.titles[p.c],
     refMain: "Standardhavn (tabel I).",
     offset: min => !min ? "på samme tid som i" : dur(min, "t", "min") + (min < 0 ? " tidligere end i" : " senere end i"),
     refSecondary: (p, off) => `Sekundærhavn, beregnet ud fra ${p.refName} med tabel II: højvande og lavvande ${off} ${p.refName}.`,
@@ -336,7 +428,8 @@ const I18N = {
     allTime: (t, time) => `Opdateret ${I18N.da.longDay(t).toLowerCase()} kl. ${time}. ↑ stigende, ↓ faldende, ● standardhavn. Klik på et sted for detaljer.`,
     groups: {
       reykjavik: "Sydvest og vest (standardhavn: Reykjavík)", thorlakshofn: "Syd",
-      isafjordur: "Vestfjordene (standardhavn: Ísafjörður)", siglufjordur: "Nord (standardhavn: Siglufjörður)", djupivogur: "Øst (standardhavn: Djúpivogur)"
+      isafjordur: "Vestfjordene (standardhavn: Ísafjörður)", siglufjordur: "Nord (standardhavn: Siglufjörður)", djupivogur: "Øst (standardhavn: Djúpivogur)",
+      "fo": "Færøerne", "gl-s": "Vestgrønland syd for 65° N", "gl-m": "Vestgrønland fra 65° N til Disko Bugt", "gl-n": "Disko Bugt og nordpå", "gl-e": "Østgrønland"
     },
     aboutTitle: "Om data",
     about: (years) => `
@@ -353,21 +446,41 @@ const I18N = {
     and: "og",
     donate: 'Siden er gratis og uden reklamer. Bidrag modtages med tak: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Støt på Ko-fi</a>',
     contact: '✉ Spørgsmål eller forslag? Skriv til <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
-    footer: 'Kilde: Den islandske kystvagt, afdelingen for søopmåling og sejladssikkerhed. Kort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragydere</a>.'
+    titles: { is: "Tidevand ved Island", fo: "Tidevand ved Færøerne", gl: "Tidevand i Grønland" },
+    countries: { is: "Island", fo: "Færøerne", gl: "Grønland" }, countryNav: "Land",
+    allTitles: { is: "Hele Island nu", fo: "Hele Færøerne nu", gl: "Hele Grønland nu" },
+    loading: "Henter data …", loadFail: "Data kunne ikke hentes. Prøv igen.",
+    refDmi: (p, zone, ser) => `DMI-station. Tiderne er lokal tid (${zone}).` + (ser ? ` Forudsigelsen bygger på ${ser[2]} dages målinger (${ser[0] === ser[1] ? ser[0] : ser[0] + "–" + ser[1]}).` : ""),
+    chartNoteDmi: zone => `Højder i meter over laveste astronomiske tidevand (LAT), som er kortdatum. Tiderne er lokal tid (${zone}).`,
+    levelsTitle: "Referenceniveauer", lvCol: "Højde over LAT",
+    lvNames: { HAT: "Højeste astronomiske tidevand (HAT)", MHWS: "Middelhøjvande ved springtid", MHW: "Middelhøjvande", MSL: "Middelvandstand", MLW: "Middellavvande", MLWS: "Middellavvande ved springtid", LAT: "Laveste astronomiske tidevand (LAT)" },
+    aboutDmi: (c, years, date) => `
+      <p>Alle tal for ${c === "fo" ? "Færøerne" : "Grønland"} stammer fra <b>DMI's tidevandstabeller</b> for ${years}, hentet ${date}.
+         DMI beregner dem ud fra harmoniske tidevandskonstituenter, der bygger på målt vandstand.${c === "gl" ? " Nogle stationer i Grønland bygger kun på få måneders målinger; ved hvert sted står det, hvor mange dages målinger forudsigelsen bygger på." : ""}</p>
+      <p>De viste højvander og lavvander er DMI's. Kurven følger DMI's forudsigelse med 10 minutters interval.
+         Omkring niptid medtager DMI kun vendepunkter, hvor forskellen mindst svarer til amplituden af den primære soltidevandskonstituent (S2), så kurven kan stige og falde lidt mellem de viste højvander og lavvander.
+         Hvor ét års tabel møder det næste års, mangler DMI's tabeller det vendepunkt, der falder ved årsskiftet; det er taget fra 10-minutters-forudsigelsen.</p>
+      <p>Højder i meter over laveste astronomiske tidevand (LAT), som er kortdatum. Tiderne er lokal tid med sommertid.
+         DMI angiver ${c === "fo" ? "Færøerne i UTC" : "Grønland i UTC−2"}; her er tiderne omregnet til lokal tid.${c === "gl" ? " I Grønland er det Nuuk-tid, undtagen i Danmarkshavn (UTC) og Pituffik (UTC−4, om sommeren UTC−3)." : ""}</p>
+      <p>Tabellerne viser kun det astronomiske tidevand. Vind, lufttryk og strøm kan ændre vandstanden betydeligt.</p>
+      <p><b>Må ikke anvendes til navigation.</b> Brug DMI's officielle tabeller på <a href="https://www.dmi.dk/hav-og-is/temaforside-tidevand/tidevandstabeller" target="_blank" rel="noopener">dmi.dk</a>.
+         Kilde: DMI. Baseret på data fra DMI og efterfølgende bearbejdet. Licens: <a href="https://creativecommons.org/licenses/by/4.0/deed.da" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`,
+    footerDmi: date => `Kilde for Færøerne og Grønland: DMI. Baseret på data fra DMI og efterfølgende bearbejdet; tidevandstabeller hentet ${date}. Licens: <a href="https://creativecommons.org/licenses/by/4.0/deed.da" target="_blank" rel="noopener">CC BY 4.0</a>.`,
+    footer: 'Kilde for Island: Den islandske kystvagt, afdelingen for søopmåling og sejladssikkerhed. Kort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragydere</a>.'
   },
 
   nb: {
     locale: "nb-NO", decimal: ",", W: "V", at: "kl. ",
     siteTitle: "Tidevann på Island",
-    subtitle: n => `Høyvann og lavvann på ${n} steder, fra tidevannstabellene til den islandske kystvakten`,
-    description: n => `Tidevannstabeller for ${n} havner på Island: høyvann og lavvann, vannstand nå, tidevannskurver og månedstabeller fra den islandske kystvakten.`,
-    homeTitle: n => `Tidevann på Island – tidevannstabeller for ${n} havner`,
+    subtitle: (n, c) => c === "is" ? `Høyvann og lavvann på ${n} steder, fra tidevannstabellene til den islandske kystvakten` : `Høyvann og lavvann på ${n} steder, fra tidevannstabellene til DMI (Danmarks meteorologiske institutt)`,
+    description: (n, c) => c === "is" ? `Tidevannstabeller for ${n} havner på Island: høyvann og lavvann, vannstand nå, tidevannskurver og månedstabeller fra den islandske kystvakten.` : `Tidevannstabeller for ${n} steder ${c === "fo" ? "på Færøyene" : "på Grønland"}: høyvann og lavvann, vannstand nå, tidevannskurver og månedstabeller fra DMI.`,
+    homeTitle: (n, c) => `${I18N.nb.titles[c]} – tidevannstabeller for ${n} ${c === "is" ? "havner" : "steder"}`,
     language: "Språk",
     map: "Kart", mapAria: "Kart over havnene. Klikk på en prikk for å velge et sted.", mapFail: "Kartet kunne ikke lastes.",
     rising: "stigende", falling: "synkende", risingLong: "Stigende (flo)", fallingLong: "Synkende (fjære)", mainDots: "Større prikker: standardhavner",
     place: "Sted",
     portTitle: p => "Tidevann i " + p.name,
-    docTitle: p => "Tidevann i " + p.name + " – Tidevann på Island",
+    docTitle: p => "Tidevann i " + p.name + " – " + I18N.nb.titles[p.c],
     refMain: "Standardhavn (tabell I).",
     offset: min => !min ? "samtidig som i" : dur(min, "t", "min") + (min < 0 ? " tidligere enn i" : " senere enn i"),
     refSecondary: (p, off) => `Sekundærhavn, beregnet fra ${p.refName} med tabell II: høyvann og lavvann ${off} ${p.refName}.`,
@@ -403,7 +516,8 @@ const I18N = {
     allTime: (t, time) => `Status ${I18N.nb.longDay(t).toLowerCase()} kl. ${time}. ↑ stigende, ↓ synkende, ● standardhavn. Klikk på et sted for detaljer.`,
     groups: {
       reykjavik: "Sørvest og vest (standardhavn: Reykjavík)", thorlakshofn: "Sør",
-      isafjordur: "Vestfjordene (standardhavn: Ísafjörður)", siglufjordur: "Nord (standardhavn: Siglufjörður)", djupivogur: "Øst (standardhavn: Djúpivogur)"
+      isafjordur: "Vestfjordene (standardhavn: Ísafjörður)", siglufjordur: "Nord (standardhavn: Siglufjörður)", djupivogur: "Øst (standardhavn: Djúpivogur)",
+      "fo": "Færøyene", "gl-s": "Vest-Grønland sør for 65° N", "gl-m": "Vest-Grønland fra 65° N til Diskobukta", "gl-n": "Diskobukta og nordover", "gl-e": "Øst-Grønland"
     },
     aboutTitle: "Om dataene",
     about: (years) => `
@@ -420,21 +534,148 @@ const I18N = {
     and: "og",
     donate: 'Nettstedet er gratis og reklamefritt. Bidrag mottas med takk: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Støtt på Ko-fi</a>',
     contact: '✉ Spørsmål eller forslag? Send e-post til <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
-    footer: 'Kilde: Den islandske kystvakten, sjømålingsavdelingen. Kart: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragsytere</a>.'
+    titles: { is: "Tidevann på Island", fo: "Tidevann på Færøyene", gl: "Tidevann på Grønland" },
+    countries: { is: "Island", fo: "Færøyene", gl: "Grønland" }, countryNav: "Land",
+    allTitles: { is: "Hele Island nå", fo: "Hele Færøyene nå", gl: "Hele Grønland nå" },
+    loading: "Henter data …", loadFail: "Kunne ikke hente dataene. Prøv igjen.",
+    refDmi: (p, zone, ser) => `DMI-stasjon. Tidene er lokal tid (${zone}).` + (ser ? ` Varselet bygger på ${ser[2]} dager med målinger (${ser[0] === ser[1] ? ser[0] : ser[0] + "–" + ser[1]}).` : ""),
+    chartNoteDmi: zone => `Høyder i meter over laveste astronomiske tidevann (LAT), som er sjøkartnull. Tidene er lokal tid (${zone}).`,
+    levelsTitle: "Referansenivåer", lvCol: "Høyde over LAT",
+    lvNames: { HAT: "Høyeste astronomiske tidevann (HAT)", MHWS: "Middel springhøyvann", MHW: "Middel høyvann", MSL: "Middelvann", MLW: "Middel lavvann", MLWS: "Middel springlavvann", LAT: "Laveste astronomiske tidevann (LAT)" },
+    aboutDmi: (c, years, date) => `
+      <p>Alle tall for ${c === "fo" ? "Færøyene" : "Grønland"} kommer fra <b>tidevannstabellene til DMI</b> (Danmarks meteorologiske institutt) for ${years}, hentet ${date}.
+         DMI beregner dem ut fra harmoniske tidevannskonstituenter som bygger på målt vannstand.${c === "gl" ? " Noen stasjoner på Grønland bygger bare på noen få måneders målinger; ved hvert sted står det hvor mange dagers målinger varselet bygger på." : ""}</p>
+      <p>Høyvann og lavvann i tabellene er DMIs. Kurven følger DMIs varsel med 10 minutters intervall.
+         Rundt nipptid tar DMI bare med vendepunkter der forskjellen er minst like stor som den viktigste soltidevannskomponenten (S2), så kurven kan stige og synke litt mellom høyvann og lavvann i tabellen.
+         Der ett års tabell møter det neste årets, mangler DMIs tabeller vendepunktet som faller ved årsskiftet; det er hentet fra 10-minuttersvarselet.</p>
+      <p>Høyder i meter over laveste astronomiske tidevann (LAT), som er sjøkartnull. Tidene er lokal tid med sommertid.
+         DMI oppgir ${c === "fo" ? "Færøyene i UTC" : "Grønland i UTC−2"}; her er tidene regnet om til lokal tid.${c === "gl" ? " På Grønland er det Nuuk-tid, unntatt i Danmarkshavn (UTC) og Pituffik (UTC−4, om sommeren UTC−3)." : ""}</p>
+      <p>Tabellene viser bare det astronomiske tidevannet. Vind, lufttrykk og strøm kan endre vannstanden betydelig.</p>
+      <p><b>Ikke til navigasjon.</b> Bruk DMIs offisielle tabeller på <a href="https://www.dmi.dk/hav-og-is/temaforside-tidevand/tidevandstabeller" target="_blank" rel="noopener">dmi.dk</a>.
+         Kilde: DMI. Basert på data fra DMI, videre bearbeidet. Lisens: <a href="https://creativecommons.org/licenses/by/4.0/deed.no" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`,
+    footerDmi: date => `Kilde for Færøyene og Grønland: DMI (Danmarks meteorologiske institutt), tidevannstabeller hentet ${date}. Basert på data fra DMI, videre bearbeidet. Lisens: <a href="https://creativecommons.org/licenses/by/4.0/deed.no" target="_blank" rel="noopener">CC BY 4.0</a>.`,
+    footer: 'Kilde for Island: Den islandske kystvakten, sjømålingsavdelingen. Kart: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-bidragsytere</a>.'
+  },
+
+  // Faroese. A native speaker should read this over.
+  fo: {
+    locale: "fo-FO", decimal: ",", timeSep: ".", W: "V", at: "kl. ",
+    longDay: t => { const d = new Date(t); return cap1(FO_WEEKDAYS[d.getUTCDay()]) + " " + d.getUTCDate() + ". " + FO_MONTHS[d.getUTCMonth()]; },
+    shortDay: t => { const d = new Date(t); return cap1(FO_WD_SHORT[d.getUTCDay()]) + " " + d.getUTCDate() + "."; },
+    wd: t => cap1(FO_WD_SHORT[new Date(t).getUTCDay()]),
+    monthYear: t => { const d = new Date(t); return FO_MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); },
+    fullDate: t => { const d = new Date(t); return d.getUTCDate() + ". " + FO_MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); },
+    siteTitle: "Sjóvarfall við Ísland",
+    subtitle: (n, c) => c === "is" ? `Flóð og fjøra á ${n} støðum eftir sjóvarfallstalvunum hjá íslendsku landhelgisgøsluni` : `Flóð og fjøra á ${n} støðum eftir sjóvarfallstalvunum hjá DMI (Danmarks Meteorologiske Institut)`,
+    description: (n, c) => c === "is" ? `Sjóvarfallstalvur fyri ${n} havnir í Íslandi: flóð og fjøra, vatnstøða nú, kurvur og mánaðartalvur eftir íslendsku landhelgisgøsluni.` : `Sjóvarfallstalvur fyri ${n} støð ${c === "fo" ? "í Føroyum" : "í Grønlandi"}: flóð og fjøra, vatnstøða nú, kurvur og mánaðartalvur eftir DMI.`,
+    homeTitle: (n, c) => `${I18N.fo.titles[c]} – sjóvarfallstalvur fyri ${n} ${c === "is" ? "havnir" : "støð"}`,
+    language: "Mál",
+    map: "Kort", mapAria: "Kort yvir støðini. Vel eitt stað við at trýsta á ein prikk.", mapFail: "Kortið kundi ikki lesast inn.",
+    rising: "stígandi", falling: "fallandi", risingLong: "Stígandi sjógvur", fallingLong: "Fallandi sjógvur", mainDots: "Størri prikkar: høvuðshavnir",
+    place: "Stað",
+    portTitle: p => "Flóð og fjøra – " + p.name,
+    docTitle: p => "Sjóvarfall – " + p.name + " – " + I18N.fo.titles[p.c],
+    refMain: "Høvuðshavn (talva I).",
+    offset: min => !min ? "um somu tíð sum í" : dur(min, "t.", "min.") + (min < 0 ? " fyrr enn í" : " seinni enn í"),
+    refSecondary: (p, off) => `Aukahavn, roknað út frá ${p.refName} við talvu II: flóð og fjøra ${off} ${p.refName}.`,
+    timeOnly: "Talva II gevur her bara tíðarmun, ikki hædd.",
+    nowLine: (rising, lvl) => ["Nú: ", rising ? "stígandi" : "fallandi", lvl == null ? "" : ` · vatnstøðan umleið ${lvl} m yvir kortnull`],
+    noToday: "Eingin sjóvarfallsdáta fyri í dag.",
+    gap: "Støðan er óviss: eitt flóð manglar í almennu talvunum um áramótini.", gapShort: "Manglar í almennu talvunum",
+    osm: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-luttakarar</a>', zoomIn: "Stækka", zoomOut: "Minka",
+    nextHigh: "Næsta flóð", nextLow: "Næsta fjøra",
+    today: "Í dag", tomorrow: "Í morgin", yesterday: "Í gjár",
+    prevDay: "Dagin fyri", nextDay: "Dagin eftir", date: "Dagfesting", daysGroup: "Tal av døgum",
+    days: ["1 dagur", "2 dagar", "3 dagar", "Vika"],
+    chartNote: "Hædd í metrum yvir kortnull í íslendsku sjókortunum (nær miðal fjøru í stórstreymi). Tíðirnar eru íslendsk tíð: UTC, eingin summartíð.",
+    chartHint: "Fær músina ella fingurin yvir kurvuna fyri at lesa hæddina.",
+    noTables: "Ongar sjóvarfallstalvur fyri hesar dagarnar.",
+    now: "Nú",
+    chartAria: (p, t0, n) => `Vatnstøða – ${p.name}, frá ${I18N.fo.longDay(t0).toLowerCase()}, ${n} ${n === 1 ? "dagur" : "dagar"}`,
+    hw: "flóð", lw: "fjøra", HW: "Flóð", LW: "Fjøra",
+    monthTitle: (p, m) => `Mánaðartalva fyri ${p.name}: ${m}`,
+    month: "Mánaði", prevMonth: "Undanfarni mánaði", nextMonth: "Næsti mánaði", print: "Prenta",
+    dayCol: "Dagur", evCol: "Tíð · hædd",
+    monthAria: p => `Flóð (feitt) og fjøra – ${p.name}, hædd í metrum`,
+    table2: "Úr talvu II",
+    diffCols: ["Stórstr. flóð", "Smástr. flóð", "Smástr. fjøra", "Stórstr. fjøra"],
+    diffColsTitle: ["Miðal flóð í stórstreymi", "Miðal flóð í smástreymi", "Miðal fjøra í smástreymi", "Miðal fjøra í stórstreymi"],
+    meanAt: (p, ref) => "Miðalhædd – " + (ref ? p.refName : p.name),
+    diffFrom: p => "Hæddarmunur frá " + p.refName,
+    timeDiff: "Tíðarmunur",
+    timeDiffText: (p, off) => `Flóð og fjøra ${off} ${p.refName}`,
+    thorNote: "Þorlákshöfn er ein høvuðshavn uttan aukahavnir í talvu II.",
+    allTitle: "Alt Ísland nú",
+    allCols: ["Stað", "Nú", "Næsta flóð", "Næsta fjøra"],
+    allTime: (t, time) => `Støðan ${I18N.fo.longDay(t).toLowerCase()} kl. ${time}. ↑ stígandi, ↓ fallandi, ● høvuðshavn. Trýst á eitt stað fyri at síggja meira.`,
+    groups: {
+      reykjavik: "Útsynningur og vestur (høvuðshavn: Reykjavík)", thorlakshofn: "Suðurland",
+      isafjordur: "Vestfirðir (høvuðshavn: Ísafjørður)", siglufjordur: "Norðurland (høvuðshavn: Siglufjørður)", djupivogur: "Eysturland (høvuðshavn: Djúpivogur)",
+      "fo": "Føroyar", "gl-s": "Vesturgrønland sunnan fyri 65° N", "gl-m": "Vesturgrønland frá 65° N til Diskovíkina", "gl-n": "Diskovíkin og norðureftir", "gl-e": "Eysturgrønland"
+    },
+    aboutTitle: "Um dátuna",
+    about: (years) => `
+      <p>Øll tøl koma úr <b>sjóvarfallstalvunum hjá íslendsku landhelgisgøsluni</b> (Landhelgisgæsla Íslands) fyri ${years}.
+         Talva I gevur tíð og hædd fyri flóð og fjøru hvønn dag í árinum í fimm høvuðshavnum: Reykjavík, Ísafirði, Siglufirði, Djúpavogi og Þorlákshöfn.
+         Talva II gevur tíðar- og hæddarmun fyri aukahavnir. Hæddin í aukahavnunum verður roknað millum muninum í stórstreymi og smástreymi eftir, hvussu stórt sjóvarfallið er í høvuðshavnini.</p>
+      <p>Kurvan fylgir einari hálvari kosinusbylgju millum flóð og fjøru, eftir somu reglu sum talva III.
+         Tølini fyri aukahavnir byggja á færri mátingar og eru ikki so neyv sum talva I.</p>
+      <p>Talvurnar ganga út frá miðal lufttrýsti. Fellur lufttrýstið 10 hPa, stendur sjógvurin umleið 0,1 m hægri, og øvugt.
+         Álandsvindur og lágtrýst hækka sjóvarmálið; frálandsvindur og hátrýst lækka tað.</p>
+      <p>Fyri Hvammsfjarðarröst gevur talva II bara tíðarmun, so har verða tíðir vístar uttan hædd.
+         Í almennu talvunum manglar flóðið í Þorlákshöfn um midnátt náttina til 1. januar 2027, tí tað fellur millum árini.</p>
+      <p><b>Ikki ætlað til sigling.</b> Nýt almennu talvurnar á <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
+    and: "og",
+    donate: 'Heimasíðan er ókeypis og uttan lýsingar. Stuðul er vælkomin: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Stuðla á Ko-fi</a>',
+    contact: '✉ Spurningar ella uppskot? Skriva til <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
+    titles: { is: "Sjóvarfall við Ísland", fo: "Sjóvarfall í Føroyum", gl: "Sjóvarfall við Grønland" },
+    countries: { is: "Ísland", fo: "Føroyar", gl: "Grønland" }, countryNav: "Land",
+    allTitles: { is: "Alt Ísland nú", fo: "Allar Føroyar nú", gl: "Alt Grønland nú" },
+    loading: "Lesi dátu…", loadFail: "Dátan kundi ikki lesast inn. Royn aftur.",
+    refDmi: (p, zone, ser) => `Sjóvarfallsstøð hjá DMI. Tíðirnar eru staðartíð (${zone}).` + (ser ? ` Spádómurin byggir á ${ser[2]} dagar av mátingum (${ser[0] === ser[1] ? ser[0] : ser[0] + "–" + ser[1]}).` : ""),
+    chartNoteDmi: zone => `Hædd í metrum yvir lægsta stjørnufrøðiliga sjóvarfall (LAT), sum er kortnull. Tíðirnar eru staðartíð (${zone}).`,
+    levelsTitle: "Viðmiðunarhæddir", lvCol: "Hædd yvir LAT",
+    lvNames: { HAT: "Hægsta stjørnufrøðiliga flóð (HAT)", MHWS: "Miðal flóð í stórstreymi", MHW: "Miðal flóð", MSL: "Miðal sjóvarmál", MLW: "Miðal fjøra", MLWS: "Miðal fjøra í stórstreymi", LAT: "Lægsta stjørnufrøðiliga fjøra (LAT)" },
+    aboutDmi: (c, years, date) => `
+      <p>Øll tøl fyri ${c === "fo" ? "Føroyar" : "Grønland"} koma úr <b>sjóvarfallstalvunum hjá DMI</b> (Danmarks Meteorologiske Institut) fyri ${years}, heintaðar ${date}.
+         DMI roknar tær út frá harmoniskum sjóvarfallsliðum, sum byggja á mátaða vatnstøðu.${c === "gl" ? " Summar støðir í Grønlandi byggja bara á fáar mánaðir av mátingum; við hvørt stað stendur, hvussu nógvar dagar spádómurin byggir á." : ""}</p>
+      <p>Flóð og fjøra í talvunum eru tey, sum DMI gevur upp. Kurvan fylgir spádóminum hjá DMI við 10 minuttum millum hvørt virði.
+         Í smástreymi tekur DMI bara við vendipunkt, har munurin er í minsta lagi so stórur sum høvuðssólarliðurin (S2), so kurvan kann stíga og falla eitt sindur millum flóð og fjøru í talvuni.
+         Har talvan fyri eitt ár møtir talvuni fyri næsta ár, manglar vendipunktið, sum fellur um áramótini; tað er tikið úr 10-minuttaspádóminum.</p>
+      <p>Hædd í metrum yvir lægsta stjørnufrøðiliga sjóvarfall (LAT), sum er kortnull. Tíðirnar eru staðartíð við summartíð.
+         DMI gevur ${c === "fo" ? "Føroyar upp í UTC" : "Grønland upp í UTC−2"}; her eru tíðirnar umroknaðar til staðartíð.${c === "gl" ? " Í Grønlandi er tað Nuuk-tíð, uttan í Danmarkshavn (UTC) og Pituffik (UTC−4, um summarið UTC−3)." : ""}</p>
+      <p>Talvurnar vísa bara tað stjørnufrøðiliga sjóvarfallið. Vindur, lufttrýst og streymur kunnu broyta vatnstøðuna munandi.</p>
+      <p><b>Ikki ætlað til sigling.</b> Nýt almennu talvurnar hjá DMI á <a href="https://www.dmi.dk/hav-og-is/temaforside-tidevand/tidevandstabeller" target="_blank" rel="noopener">dmi.dk</a>.
+         Kelda: DMI. Grundað á dátu frá DMI, sum síðani er viðgjørd. Loyvi: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`,
+    footerDmi: date => `Kelda fyri Føroyar og Grønland: DMI (Danmarks Meteorologiske Institut), sjóvarfallstalvur heintaðar ${date}. Grundað á dátu frá DMI, sum síðani er viðgjørd. Loyvi: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.`,
+    footer: 'Kelda fyri Ísland: Íslendska landhelgisgøslan, sjómátingar- og siglingartrygdardeildin. Kort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-luttakarar</a>.'
   }
 };
 
 // Date helpers for the languages that use the browser's own names (all but Icelandic).
 for (const [code, T] of Object.entries(I18N)) {
-  if (T.longDay) continue;
+  if (T.longDay) continue; // Icelandic and Faroese have their own
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const f = o => new Intl.DateTimeFormat(T.locale, { timeZone: "UTC", ...o });
   const fLong = f({ weekday: "long", day: "numeric", month: "long" });
   const fShort = f({ weekday: "short", day: "numeric" });
   const fWd = f({ weekday: "short" });
   const fMonth = f({ month: "long", year: "numeric" });
+  const fDate = f({ day: "numeric", month: "long", year: "numeric" });
   T.longDay = t => cap(fLong.format(t));
   T.shortDay = t => cap(fShort.format(t));
   T.wd = t => cap(fWd.format(t));
   T.monthYear = t => fMonth.format(t);
+  T.fullDate = t => fDate.format(t);
 }
+
+// Greenlandic (Kalaallisut): a DRAFT of the most visible words, to be checked by a native speaker.
+// Everything not given here is shown in Danish.
+I18N.kl = Object.assign({}, I18N.da, {
+  locale: "kl-GL", draft: true,
+  language: "Oqaatsit",
+  map: "Nunap assinga",
+  today: "Ullumi", tomorrow: "Aqagu", yesterday: "Ippassaq",
+  now: "Massakkut",
+  countries: { is: "Islandi", fo: "Savalimmiut", gl: "Kalaallit Nunaat" }
+});
