@@ -258,7 +258,7 @@ function selectPort(id, fromUser) {
   sel.value = p.id;
   try { localStorage.setItem("port", p.id); localStorage.setItem("port-" + p.c, p.id); } catch (e) {}
   if (fromUser) history.replaceState(null, "", location.search + "#" + p.id);
-  for (const a of langNav.children) a.href = "?lang=" + a.lang + "#" + p.id; // keep the port when a link opens in a new tab
+  for (const a of langNav.children) a.href = langHref(a.lang); // keep the place when a link opens in a new tab
   renderDetail();
   highlightMarker();
   for (const tr of document.querySelectorAll("#all tbody tr[data-id]")) tr.classList.toggle("sel", tr.dataset.id === p.id);
@@ -726,12 +726,13 @@ const FLAGS = {
   kl: GREENLAND
 };
 const LAND_FLAGS = { is: FLAGS.is, fo: FLAGS.fo, gl: GREENLAND };
+const langHref = code => "?" + (S.port && S.port.c !== "is" ? "land=" + S.port.c + "&" : "") + "lang=" + code + (S.port ? "#" + S.port.id : "");
 const plainClick = ev => !(ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey);
 function buildNavs() {
   // Languages; the Greenlandic draft only while it is in use.
   langNav.textContent = "";
   for (const [code, label] of LANGS.concat(LANGS_HIDDEN.filter(([c]) => c === LANG))) {
-    const a = el("a", { href: "?lang=" + code + (S.port ? "#" + S.port.id : ""), title: label, lang: code },
+    const a = el("a", { href: langHref(code), title: label, lang: code },
       el("span", { className: "flag", innerHTML: FLAGS[code] }), code === "nb" ? "NO" : code.toUpperCase()); // trusted static SVG
     a.setAttribute("aria-current", String(code === LANG));
     a.onclick = ev => { if (!plainClick(ev)) return; ev.preventDefault(); setLang(code, true); };
