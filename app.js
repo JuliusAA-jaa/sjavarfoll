@@ -860,6 +860,18 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
   };
 }
 
+// "All of … now" is folded until clicked; the browser remembers whether it was left open.
+{
+  const btn = document.getElementById("all-toggle"), body = document.getElementById("all-body");
+  const show = open => { btn.setAttribute("aria-expanded", open); body.hidden = !open; };
+  try { show(localStorage.getItem("all-open") === "1"); } catch (e) {}
+  btn.onclick = () => {
+    const open = btn.getAttribute("aria-expanded") !== "true";
+    show(open);
+    try { localStorage.setItem("all-open", open ? "1" : "0"); } catch (e) {}
+  };
+}
+
 // ---------- Start ----------
 document.getElementById("print").onclick = () => window.print();
 setLang(pickLang(), false);

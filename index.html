@@ -154,6 +154,13 @@
   .days .mk { font-size: .75em; margin-right: .15em; }
   .days .mk { color: var(--fall); } .days .hi .mk { color: var(--rise); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* "All of … now" opens on click. */
+  #all-sec h2 { margin: 0; }
+  button.fold { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 1rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  button.fold svg { width: 1.6rem; height: 1.6rem; flex: none; color: var(--accent); transition: transform .2s; }
+  button.fold[aria-expanded=true] svg { transform: rotate(180deg); }
+  button.fold:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  #all-body { margin-top: .4rem; }
   #all th[scope=row] { font-weight: 400; color: var(--ink); font-size: 1rem; }
   #all a { color: inherit; text-decoration: none; }
   #all a:hover, #all a:focus-visible { text-decoration: underline; }
@@ -290,12 +297,14 @@
   </div>
 
   <section id="all-sec">
-    <h2 id="all-title">Allt landið núna</h2>
+    <h2><button type="button" class="fold" id="all-toggle" aria-expanded="false" aria-controls="all-body"><span id="all-title">Allt landið núna</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h2>
+    <div id="all-body" hidden>
     <p class="src" id="all-time"></p>
     <div class="wrap"><table id="all">
       <thead><tr id="all-head"><th>Staður</th><th>Núna</th><th>Næsta flóð</th><th>Næsta fjara</th></tr></thead>
       <tbody></tbody>
     </table></div>
+    </div>
   </section>
 
   <section id="offline">
