@@ -831,6 +831,21 @@ function setLang(code, fromUser) {
 // sw.js keeps the site and tables on the device so they also work with no signal.
 if ("serviceWorker" in navigator && location.protocol !== "file:")
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+// Android, and Chrome or Edge on computers, can install the site as an app: show our own button for it.
+// (Safari on iPhone and iPad has no such feature; there the instructions and the tip below apply.)
+{
+  let ask = null;
+  const row = document.getElementById("install-row");
+  window.addEventListener("beforeinstallprompt", e => { ask = e; row.hidden = false; });
+  window.addEventListener("appinstalled", () => { ask = null; row.hidden = true; });
+  document.getElementById("install-btn").onclick = async () => {
+    if (!ask) return;
+    const e = ask;
+    ask = null; row.hidden = true; // the browser allows each prompt to be used once
+    e.prompt();
+    try { await e.userChoice; } catch (err) {}
+  };
+}
 // iPhone and iPad have no install button, so show once how to add the site to the Home Screen.
 {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
