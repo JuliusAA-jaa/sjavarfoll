@@ -79,6 +79,8 @@ const I18N = {
       "fo": "Færeyjar", "gl-s": "Vestur-Grænland sunnan 65°N", "gl-m": "Vestur-Grænland frá 65°N að Diskóflóa", "gl-n": "Diskóflói og norður úr", "gl-e": "Austur-Grænland"
     },
     aboutTitle: "Um gögnin",
+    offlineTitle: "Án netsambands",
+    offlineHtml: "<p>Opnaðu vefinn einu sinni með netsambandi; þá geymir síminn töflurnar fyrir Ísland og Færeyjar. Grænland geymist þegar þú hefur opnað það einu sinni. Settu vefinn líka á heimaskjáinn: þá er hann alltaf við höndina og helst vistaður (Safari á iPhone getur annars eytt geymdum gögnum eftir nokkrar vikur).</p><div class=\"steps\"><div><h3>iPhone og iPad (Safari)</h3><ol><li>Opnaðu <b>sjavarfoll.jaa.is</b> og bíddu þar til síðan hefur hlaðist.</li><li>Ýttu á <b>Deila</b>-hnappinn (ferningur með ör upp).</li><li>Veldu „Add to Home Screen“ og svo „Add“.</li></ol></div><div><h3>Android (Chrome)</h3><ol><li>Opnaðu <b>sjavarfoll.jaa.is</b> og bíddu þar til síðan hefur hlaðist.</li><li>Ýttu á <b>⋮</b> efst til hægri.</li><li>Veldu „Setja upp forrit“ eða „Bæta á heimaskjá“ (heitin fara eftir tungumáli símans; á ensku „Install app“ eða „Add to Home screen“).</li></ol></div></div><p>Prófaðu: kveiktu á flugstillingu og opnaðu áttavitatáknið á heimaskjánum. Töflurnar virka og kortið sýnir einfalda strandlínu.</p>",
     about: (years) => `
       <p>Allar tölur koma úr <b>Sjávarfallatöflum Landhelgisgæslu Íslands</b> fyrir ${years}.
          Tafla I gefur tíma og hæð flóðs og fjöru alla daga ársins í fimm aðalhöfnum: Reykjavík, Ísafirði, Siglufirði, Djúpavogi og Þorlákshöfn.
@@ -168,6 +170,8 @@ const I18N = {
       "fo": "Faroe Islands", "gl-s": "West Greenland south of 65° N", "gl-m": "West Greenland from 65° N to Disko Bay", "gl-n": "Disko Bay and further north", "gl-e": "East Greenland"
     },
     aboutTitle: "About the data",
+    offlineTitle: "Use it offline",
+    offlineHtml: "<p>Open the site once with a connection and your phone saves the tables for Iceland and the Faroe Islands. Greenland is saved once you have opened it. Also add the site to your Home Screen: it is always at hand and stays saved (otherwise Safari on iPhone may delete stored data after a few weeks).</p><div class=\"steps\"><div><h3>iPhone and iPad (Safari)</h3><ol><li>Open <b>sjavarfoll.jaa.is</b> and wait until the page has loaded.</li><li>Tap the <b>Share</b> button (a square with an arrow pointing up).</li><li>Choose “Add to Home Screen”, then “Add”.</li></ol></div><div><h3>Android (Chrome)</h3><ol><li>Open <b>sjavarfoll.jaa.is</b> and wait until the page has loaded.</li><li>Tap <b>⋮</b> at the top right.</li><li>Choose “Install app” or “Add to Home screen”.</li></ol></div></div><p>Try it: turn on airplane mode and open the compass icon on your Home Screen. The tables work, and the map shows a simple coastline.</p>",
     about: (years) => `
       <p>All figures come from the <b>tide tables of the Icelandic Coast Guard</b> (Landhelgisgæsla Íslands) for ${years}.
          Table I gives the times and heights of high and low water for every day of the year at five standard ports: Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur and Þorlákshöfn.
@@ -257,6 +261,8 @@ const I18N = {
       "fo": "Färöer", "gl-s": "Westgrönland südlich von 65° N", "gl-m": "Westgrönland von 65° N bis zur Diskobucht", "gl-n": "Diskobucht und weiter nördlich", "gl-e": "Ostgrönland"
     },
     aboutTitle: "Über die Daten",
+    offlineTitle: "Offline nutzen",
+    offlineHtml: "<p>Öffnen Sie die Seite einmal mit Internetverbindung, dann speichert Ihr Telefon die Tabellen für Island und die Färöer. Grönland wird gespeichert, sobald Sie es einmal geöffnet haben. Legen Sie die Seite außerdem auf den Home-Bildschirm: So ist sie immer griffbereit und bleibt gespeichert (Safari auf dem iPhone löscht gespeicherte Daten sonst unter Umständen nach einigen Wochen).</p><div class=\"steps\"><div><h3>iPhone und iPad (Safari)</h3><ol><li>Öffnen Sie <b>sjavarfoll.jaa.is</b> und warten Sie, bis die Seite geladen ist.</li><li>Tippen Sie auf <b>Teilen</b> (Quadrat mit Pfeil nach oben).</li><li>Wählen Sie „Zum Home-Bildschirm“ und dann „Hinzufügen“.</li></ol></div><div><h3>Android (Chrome)</h3><ol><li>Öffnen Sie <b>sjavarfoll.jaa.is</b> und warten Sie, bis die Seite geladen ist.</li><li>Tippen Sie oben rechts auf <b>⋮</b>.</li><li>Wählen Sie „App installieren“ oder „Zum Startbildschirm hinzufügen“.</li></ol></div></div><p>Zum Ausprobieren: Flugmodus einschalten und das Kompass-Symbol auf dem Home-Bildschirm öffnen. Die Tabellen funktionieren, und die Karte zeigt eine einfache Küstenlinie.</p>",
     about: (years) => `
       <p>Alle Werte stammen aus den <b>Gezeitentafeln der isländischen Küstenwache</b> (Landhelgisgæsla Íslands) für ${years}.
          Tafel I enthält Zeiten und Höhen von Hoch- und Niedrigwasser für jeden Tag des Jahres an fünf Bezugsorten: Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur und Þorlákshöfn.
@@ -346,6 +352,8 @@ const I18N = {
       "fo": "Îles Féroé", "gl-s": "Groenland occidental, au sud de 65° N", "gl-m": "Groenland occidental, de 65° N à la baie de Disko", "gl-n": "Baie de Disko et plus au nord", "gl-e": "Groenland oriental"
     },
     aboutTitle: "À propos des données",
+    offlineTitle: "Utiliser hors connexion",
+    offlineHtml: "<p>Ouvrez le site une fois avec une connexion : votre téléphone enregistre alors les tables de l’Islande et des îles Féroé. Le Groenland est enregistré dès que vous l’avez ouvert une fois. Ajoutez aussi le site à l’écran d’accueil : il est toujours à portée de main et reste enregistré (sinon, Safari sur iPhone peut effacer les données après quelques semaines).</p><div class=\"steps\"><div><h3>iPhone et iPad (Safari)</h3><ol><li>Ouvrez <b>sjavarfoll.jaa.is</b> et attendez que la page soit chargée.</li><li>Touchez le bouton <b>Partager</b> (un carré avec une flèche vers le haut).</li><li>Choisissez « Sur l’écran d’accueil », puis « Ajouter ».</li></ol></div><div><h3>Android (Chrome)</h3><ol><li>Ouvrez <b>sjavarfoll.jaa.is</b> et attendez que la page soit chargée.</li><li>Touchez <b>⋮</b> en haut à droite.</li><li>Choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li></ol></div></div><p>Pour essayer : activez le mode avion et ouvrez l’icône de la boussole sur l’écran d’accueil. Les tables fonctionnent et la carte affiche un trait de côte simplifié.</p>",
     about: (years) => `
       <p>Toutes les valeurs proviennent de l’<b>annuaire des marées de la Garde côtière islandaise</b> (Landhelgisgæsla Íslands) pour ${years}.
          La table I donne les heures et hauteurs des pleines et basses mers pour chaque jour de l’année dans cinq ports de référence : Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur et Þorlákshöfn.
@@ -435,6 +443,8 @@ const I18N = {
       "fo": "Færøerne", "gl-s": "Vestgrønland syd for 65° N", "gl-m": "Vestgrønland fra 65° N til Disko Bugt", "gl-n": "Disko Bugt og nordpå", "gl-e": "Østgrønland"
     },
     aboutTitle: "Om data",
+    offlineTitle: "Brug uden net",
+    offlineHtml: "<p>Åbn siden én gang med forbindelse, så gemmer telefonen tabellerne for Island og Færøerne. Grønland gemmes, når du har åbnet det én gang. Læg også siden på hjemmeskærmen: Så er den altid ved hånden og forbliver gemt (ellers kan Safari på iPhone slette gemte data efter nogle uger).</p><div class=\"steps\"><div><h3>iPhone og iPad (Safari)</h3><ol><li>Åbn <b>sjavarfoll.jaa.is</b>, og vent til siden er indlæst.</li><li>Tryk på <b>Del</b> (en firkant med en pil op).</li><li>Vælg „Føj til hjemmeskærm“ og derefter „Tilføj“.</li></ol></div><div><h3>Android (Chrome)</h3><ol><li>Åbn <b>sjavarfoll.jaa.is</b>, og vent til siden er indlæst.</li><li>Tryk på <b>⋮</b> øverst til højre.</li><li>Vælg „Installer app“ eller „Føj til startskærm“.</li></ol></div></div><p>Prøv det: Slå flytilstand til, og åbn kompasikonet på hjemmeskærmen. Tabellerne virker, og kortet viser en enkel kystlinje.</p>",
     about: (years) => `
       <p>Alle tal stammer fra <b>tidevandstabellerne fra den islandske kystvagt</b> (Landhelgisgæsla Íslands) for ${years}.
          Tabel I giver tid og højde for højvande og lavvande hver dag i året i fem standardhavne: Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur og Þorlákshöfn.
@@ -524,6 +534,8 @@ const I18N = {
       "fo": "Færøyene", "gl-s": "Vest-Grønland sør for 65° N", "gl-m": "Vest-Grønland fra 65° N til Diskobukta", "gl-n": "Diskobukta og nordover", "gl-e": "Øst-Grønland"
     },
     aboutTitle: "Om dataene",
+    offlineTitle: "Bruk uten nett",
+    offlineHtml: "<p>Åpne siden én gang med nettforbindelse, så lagrer telefonen tabellene for Island og Færøyene. Grønland lagres når du har åpnet det én gang. Legg også siden på Hjem-skjermen: Da er den alltid for hånden og forblir lagret (ellers kan Safari på iPhone slette lagrede data etter noen uker).</p><div class=\"steps\"><div><h3>iPhone og iPad (Safari)</h3><ol><li>Åpne <b>sjavarfoll.jaa.is</b> og vent til siden er lastet inn.</li><li>Trykk på <b>Del</b> (en firkant med en pil opp).</li><li>Velg «Legg til på Hjem-skjerm» og deretter «Legg til».</li></ol></div><div><h3>Android (Chrome)</h3><ol><li>Åpne <b>sjavarfoll.jaa.is</b> og vent til siden er lastet inn.</li><li>Trykk på <b>⋮</b> øverst til høyre.</li><li>Velg «Installer app» eller «Legg til på startskjermen».</li></ol></div></div><p>Prøv det: Slå på flymodus og åpne kompassikonet på Hjem-skjermen. Tabellene virker, og kartet viser en enkel kystlinje.</p>",
     about: (years) => `
       <p>Alle tall kommer fra <b>tidevannstabellene til den islandske kystvakten</b> (Landhelgisgæsla Íslands) for ${years}.
          Tabell I gir tid og høyde for høyvann og lavvann hver dag i året i fem standardhavner: Reykjavík, Ísafjörður, Siglufjörður, Djúpivogur og Þorlákshöfn.
@@ -619,6 +631,8 @@ const I18N = {
       "fo": "Føroyar", "gl-s": "Vesturgrønland sunnan fyri 65° N", "gl-m": "Vesturgrønland frá 65° N til Diskovíkina", "gl-n": "Diskovíkin og norðureftir", "gl-e": "Eysturgrønland"
     },
     aboutTitle: "Um dátuna",
+    offlineTitle: "Nýt uttan net",
+    offlineHtml: "<p>Lat síðuna upp eina ferð við netsambandi, so goymir telefonin talvurnar fyri Ísland og Føroyar. Grønland verður goymt, tá ið tú hevur latið tað upp eina ferð. Legg eisini síðuna á heimaskíggjan: tá er hon altíð við hond og verður verandi goymd (annars kann Safari á iPhone strika goymd dátu eftir nakrar vikur).</p><div class=\"steps\"><div><h3>iPhone og iPad (Safari)</h3><ol><li>Lat <b>sjavarfoll.jaa.is</b> upp og bíða til síðan er innlisin.</li><li>Trýst á <b>Deil</b>-knøttin (ein fýrkantur við pílu upp).</li><li>Vel „Add to Home Screen“ (ella „Føj til hjemmeskærm“) og síðan „Add“.</li></ol></div><div><h3>Android (Chrome)</h3><ol><li>Lat <b>sjavarfoll.jaa.is</b> upp og bíða til síðan er innlisin.</li><li>Trýst á <b>⋮</b> ovast til høgru.</li><li>Vel „Install app“ ella „Add to Home screen“ (heitini eru eftir máli telefonarinnar).</li></ol></div></div><p>Royn tað: set flogstøðu til og lat kompassmerkið á heimaskíggjanum upp. Talvurnar virka, og kortið vísir eina einfalda strandlinju.</p>",
     about: (years) => `
       <p>Øll tøl koma úr <b>sjóvarfallstalvunum hjá íslendsku landhelgisgøsluni</b> (Landhelgisgæsla Íslands) fyri ${years}.
          Talva I gevur tíð og hædd fyri flóð og fjøru hvønn dag í árinum í fimm høvuðshavnum: Reykjavík, Ísafirði, Siglufirði, Djúpavogi og Þorlákshöfn.

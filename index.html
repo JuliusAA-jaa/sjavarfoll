@@ -70,7 +70,7 @@
   .langs a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   header p { margin: .2rem 0 0; opacity: .9; }
   /* Country switch */
-  .install { display: flex; gap: .7rem; align-items: center; margin: 0 0 1rem; padding: .6rem .7rem .6rem .9rem; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--brass); border-radius: 8px; }
+  .install { display: flex; gap: .7rem; align-items: center; margin: 0; padding: .6rem .7rem .6rem .9rem; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--brass); border-radius: 8px; }
   .install[hidden] { display: none; }
   .install p { margin: 0; flex: 1; font-size: .95rem; }
   .install .share { width: 1.5rem; height: 1.5rem; flex: none; color: var(--accent); }
@@ -177,6 +177,13 @@
   .diff td[colspan] { text-align: left; white-space: normal; }
   .diff tbody th { font-weight: 400; color: var(--ink); font-size: .95rem; }
   footer { max-width: 1200px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .9rem; }
+  #offline p { margin: .4rem 0; max-width: 60rem; }
+  #offline .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .3rem 1.5rem; }
+  #offline h3 { margin: .6rem 0 .2rem; font-size: 1.05rem; }
+  #offline ol { margin: 0; padding-left: 1.4rem; }
+  #offline li { margin: .15rem 0; }
+  /* Already opened from the Home Screen: no need for the instructions. */
+  @media (display-mode: standalone) { #offline { display: none; } }
   footer a, #about a { color: var(--accent); }
   footer p { margin: .3rem 0; }
   .donate { font-size: 1rem; color: var(--ink); }
@@ -184,7 +191,7 @@
   #p-title:focus { outline: none; }
   @media print {
     :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --rise: #000; --fall: #000; --area: #fff; }
-    header, #install-tip, .landbar, #map-sec, .controls, #all-sec, #about, footer > :not(#footer-dmi), body[data-land=is] footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
+    header, #install-tip, .landbar, #map-sec, .controls, #all-sec, #offline, #about, footer > :not(#footer-dmi), body[data-land=is] footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
     body { background: #fff; font-size: 12px; } section { border: 0; padding: 0; background: #fff; } main { padding: 0; }
     th, td { padding: .15rem .4rem; } tr { break-inside: avoid; }
     #footer-dmi a::after { content: " (" attr(href) ")"; }
@@ -284,6 +291,11 @@
       <thead><tr id="all-head"><th>Staður</th><th>Núna</th><th>Næsta flóð</th><th>Næsta fjara</th></tr></thead>
       <tbody></tbody>
     </table></div>
+  </section>
+
+  <section id="offline">
+    <h2 data-t="offlineTitle">Án netsambands</h2>
+    <div data-t-html="offlineHtml"></div>
   </section>
 
   <section id="about">
