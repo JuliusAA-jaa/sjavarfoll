@@ -200,6 +200,14 @@
   footer p { margin: .3rem 0; }
   .donate { font-size: 1rem; color: var(--ink); }
   .donate a { font-weight: 600; }
+  /* Donation: a box with a clear Ko-fi button. */
+  .donate.box { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 0 1rem; padding: .9rem 1.1rem;
+                background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--brass); border-radius: 10px; font-size: 1.05rem; }
+  a.kofi { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem 1.1rem; border-radius: 999px; background: var(--brass);
+           color: #14212b !important; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(8, 38, 64, .25); }
+  a.kofi:hover { filter: brightness(1.08); text-decoration: none; }
+  a.kofi:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #about a.kofi { margin: .3rem 0; }
   #p-title:focus { outline: none; }
   @media print {
     :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --rise: #000; --fall: #000; --area: #fff; }
@@ -319,7 +327,7 @@
   </section>
 </main>
 <footer>
-  <p class="donate" data-t-html="donate"></p>
+  <p class="donate box" data-t-html="donate"></p>
   <p class="donate" data-t-html="contact"></p>
   <p data-t-html="footer">Heimild fyrir Ísland: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright">þátttakendur í OpenStreetMap</a>.</p>
   <p id="footer-dmi"></p>

@@ -94,7 +94,7 @@ const I18N = {
          Í töflum LHG vantar flóðið í Þorlákshöfn um miðnætti aðfaranótt 1. janúar 2027, því það fellur á milli ára.</p>
       <p><b>Ekki ætlað til siglinga.</b> Notið opinberu töflurnar á <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "og",
-    donate: 'Vefurinn er ókeypis og án auglýsinga. Framlög eru vel þegin: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Styrkja á Ko-fi</a>',
+    donate: 'Vefurinn er ókeypis og án auglýsinga. Framlög eru vel þegin: <a class="kofi" href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Styrkja á Ko-fi</a>',
     contact: '✉ Spurningar eða ábendingar? Sendu póst á <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     titles: { is: "Sjávarföll við Ísland", fo: "Sjávarföll við Færeyjar", gl: "Sjávarföll við Grænland" },
     countries: { is: "Ísland", fo: "Færeyjar", gl: "Grænland" }, countryNav: "Land",
@@ -186,7 +186,7 @@ const I18N = {
          The official tables lack the high water at Þorlákshöfn around midnight between 31 December 2026 and 1 January 2027, as it falls between the two years.</p>
       <p><b>Not for navigation.</b> Use the official tables at <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "and",
-    donate: 'This site is free and ad-free. Donations are welcome: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Support on Ko-fi</a>',
+    donate: 'This site is free and ad-free. Donations are welcome: <a class="kofi" href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Support on Ko-fi</a>',
     contact: '✉ Questions or suggestions? Email <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     titles: { is: "Tides of Iceland", fo: "Tides of the Faroe Islands", gl: "Tides of Greenland" },
     countries: { is: "Iceland", fo: "Faroe Islands", gl: "Greenland" }, countryNav: "Country",
@@ -278,7 +278,7 @@ const I18N = {
          In den amtlichen Tafeln fehlt das Hochwasser in Þorlákshöfn um Mitternacht vom 31. Dezember 2026 auf den 1. Januar 2027, da es zwischen die beiden Jahre fällt.</p>
       <p><b>Nicht für die Navigation.</b> Verwenden Sie die amtlichen Tafeln auf <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "und",
-    donate: 'Diese Seite ist kostenlos und werbefrei. Spenden sind willkommen: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Auf Ko-fi unterstützen</a>',
+    donate: 'Diese Seite ist kostenlos und werbefrei. Spenden sind willkommen: <a class="kofi" href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Auf Ko-fi unterstützen</a>',
     contact: '✉ Fragen oder Anregungen? Schreiben Sie an <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     titles: { is: "Gezeiten in Island", fo: "Gezeiten auf den Färöern", gl: "Gezeiten in Grönland" },
     countries: { is: "Island", fo: "Färöer", gl: "Grönland" }, countryNav: "Land",
@@ -370,7 +370,7 @@ const I18N = {
          Il manque dans les tables officielles la pleine mer de Þorlákshöfn vers minuit, dans la nuit du 31 décembre 2026 au 1er janvier 2027, car elle tombe entre les deux années.</p>
       <p><b>Ne pas utiliser pour la navigation.</b> Utilisez les tables officielles sur <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "et",
-    donate: 'Ce site est gratuit et sans publicité. Les dons sont les bienvenus : <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Soutenir sur Ko-fi</a>',
+    donate: 'Ce site est gratuit et sans publicité. Les dons sont les bienvenus : <a class="kofi" href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Soutenir sur Ko-fi</a>',
     contact: '✉ Des questions ou des suggestions ? Écrivez à <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     titles: { is: "Marées en Islande", fo: "Marées aux îles Féroé", gl: "Marées au Groenland" },
     countries: { is: "Islande", fo: "Féroé", gl: "Groenland" }, countryNav: "Pays",
@@ -462,7 +462,7 @@ const I18N = {
          I de officielle tabeller mangler højvandet i Þorlákshöfn omkring midnat natten til 1. januar 2027, fordi det falder mellem de to år.</p>
       <p><b>Må ikke anvendes til navigation.</b> Brug de officielle tabeller på <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "og",
-    donate: 'Siden er gratis og uden reklamer. Bidrag modtages med tak: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Støt på Ko-fi</a>',
+    donate: 'Siden er gratis og uden reklamer. Bidrag modtages med tak: <a class="kofi" href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Støt på Ko-fi</a>',
     contact: '✉ Spørgsmål eller forslag? Skriv til <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     titles: { is: "Tidevand ved Island", fo: "Tidevand ved Færøerne", gl: "Tidevand i Grønland" },
     countries: { is: "Island", fo: "Færøerne", gl: "Grønland" }, countryNav: "Land",
@@ -554,7 +554,7 @@ const I18N = {
          I de offisielle tabellene mangler høyvannet i Þorlákshöfn rundt midnatt natt til 1. januar 2027, fordi det faller mellom de to årene.</p>
       <p><b>Ikke til navigasjon.</b> Bruk de offisielle tabellene på <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "og",
-    donate: 'Nettstedet er gratis og reklamefritt. Bidrag mottas med takk: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Støtt på Ko-fi</a>',
+    donate: 'Nettstedet er gratis og reklamefritt. Bidrag mottas med takk: <a class="kofi" href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Støtt på Ko-fi</a>',
     contact: '✉ Spørsmål eller forslag? Send e-post til <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     titles: { is: "Tidevann på Island", fo: "Tidevann på Færøyene", gl: "Tidevann på Grønland" },
     countries: { is: "Island", fo: "Færøyene", gl: "Grønland" }, countryNav: "Land",
@@ -652,7 +652,7 @@ const I18N = {
          Í almennu talvunum manglar flóðið í Þorlákshöfn um midnátt náttina til 1. januar 2027, tí tað fellur millum árini.</p>
       <p><b>Ikki ætlað til sigling.</b> Nýt almennu talvurnar á <a href="https://www.lhg.is/siglingaoryggi/sjavarfoll/" target="_blank" rel="noopener">lhg.is</a>.</p>`,
     and: "og",
-    donate: 'Heimasíðan er ókeypis og uttan lýsingar. Stuðul er vælkomin: <a href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Stuðla á Ko-fi</a>',
+    donate: 'Heimasíðan er ókeypis og uttan lýsingar. Stuðul er vælkomin: <a class="kofi" href="https://ko-fi.com/juliusa" target="_blank" rel="noopener">☕ Stuðla á Ko-fi</a>',
     contact: '✉ Spurningar ella uppskot? Skriva til <a href="mailto:app@jaa.is?subject=Sj%C3%A1varf%C3%B6ll">app@jaa.is</a>',
     titles: { is: "Sjóvarfall við Ísland", fo: "Sjóvarfall í Føroyum", gl: "Sjóvarfall við Grønland" },
     countries: { is: "Ísland", fo: "Føroyar", gl: "Grønland" }, countryNav: "Land",
