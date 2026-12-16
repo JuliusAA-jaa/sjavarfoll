@@ -66,8 +66,15 @@ if (cmd === "fetch") {
     await get(`${FILES}${y}/${s.slug}.${ext}`, path.join(NEW, String(y), `${s.slug}.${ext}`));
   }
   fs.writeFileSync(path.join(NEW, "fetched.txt"), new Date().toISOString().slice(0, 10) + "\n");
-  fs.rmSync(WORK, { recursive: true, force: true });
-  fs.renameSync(NEW, WORK);
+  // Swap folders: old aside, new in, old away. Windows may hold fresh files for a moment, so retry;
+  // if the new folder cannot be moved in, put the old one back.
+  const OLD = WORK + ".old";
+  const retry = async f => { for (let i = 0; ; i++) { try { return f(); } catch (e) { if (i >= 9 || !["EPERM", "EBUSY", "EACCES"].includes(e.code)) throw e; await new Promise(r => setTimeout(r, 500)); } } };
+  fs.rmSync(OLD, { recursive: true, force: true });
+  if (fs.existsSync(WORK)) await retry(() => fs.renameSync(WORK, OLD));
+  try { await retry(() => fs.renameSync(NEW, WORK)); }
+  catch (e) { if (fs.existsSync(OLD)) fs.renameSync(OLD, WORK); throw e; }
+  fs.rmSync(OLD, { recursive: true, force: true });
   console.log("done");
   process.exit(0);
 }
@@ -235,7 +242,10 @@ for (const s of list) {
   const ds = String(head["Data series"] || "").match(/(\d{4})\s*-\s*\d{2}\/(\d{4})\s*:\s*(\d+)/);
   if (!ds && !/Unknown/.test(head["Data series"] || "")) fail(`${s.slug}: odd data series ${head["Data series"]}`);
   const ser = ds ? [+ds[1], +ds[2], +ds[3]] : null;
-  stations.push({ id, c: s.c, g: s.group, name: s.name, lat, lon, tz: TZ_STATION[s.slug] || TZ[s.c], lv, ser, slug: s.slug });
+  // DMI's list page runs some names together (BangHavn); the file header has the spaces.
+  const hn = String(head.Station || "").trim();
+  const name = hn && hn !== s.name && hn.replace(/\s+/g, "") === s.name.replace(/\s+/g, "") ? hn : s.name;
+  stations.push({ id, c: s.c, g: s.group, name, lat, lon, tz: TZ_STATION[s.slug] || TZ[s.c], lv, ser, slug: s.slug });
 }
 if (fs.existsSync(path.join(root, "data.js"))) {
   const lhg = fs.readFileSync(path.join(root, "data.js"), "utf8");

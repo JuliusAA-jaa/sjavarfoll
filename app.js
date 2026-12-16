@@ -67,7 +67,11 @@ const toLocal = (tz, t) => t + tzOffset(tz, t);
 // a local time skipped when the clocks go forward counts as the zone's new time.
 const fromLocal = (tz, t) => { const u = t - tzOffset(tz, t - DAY); return toLocal(tz, u) === t ? u : t - tzOffset(tz, t + DAY); };
 const nowAt = p => toLocal(p.tz, Date.now());
+// The state of a place right now. In Iceland local time is UTC, so the curve time is the same number.
+const stateNow = p => { const u = Date.now(); return stateAt(p, toLocal(p.tz, u), u); };
 // "UTC−1" for the zone's offset at local time t.
+// "UTC−2/UTC−1" when the zone changes between local times a and b.
+const zoneSpan = (tz, a, b) => { const z0 = zoneLabel(tz, a), z1 = zoneLabel(tz, b); return z0 === z1 ? z0 : z0 + "/" + z1; };
 const zoneLabel = (tz, t) => { const h = tzOffset(tz, t - tzOffset(tz, t)) / HOUR; return "UTC" + (h ? (h > 0 ? "+" : "−") + Math.abs(h) : ""); };
 
 // ---------- Data: Iceland ----------
@@ -189,20 +193,28 @@ function nextIndex(ev, t, key = "t") {
 // The curve is computed in UTC (DMI) so that a change of clocks does not bend it.
 const curveKey = p => p.dmi ? "u" : "t";
 const curveTime = (p, t) => p.dmi ? fromLocal(p.tz, t) : t;
-// Water level at time t: half cosine between a high and a low (Tafla III), plus DMI's shape terms. null where unknown.
-function levelAt(p, t, nodes = curveFor(p), k = nextIndex(nodes, curveTime(p, t), curveKey(p))) {
+// Water level at local time t: half cosine between a high and a low (Tafla III), plus DMI's shape terms.
+// null where unknown, and for the local hour skipped when the clocks go forward (the chart breaks there).
+function levelAt(p, t, nodes = curveFor(p)) {
+  const u = curveTime(p, t);
+  if (p.dmi && toLocal(p.tz, u) !== t) return null;
+  return levelAtU(p, u, nodes);
+}
+// The same at curve time u: UTC for DMI places, local time (= UTC) in Iceland.
+function levelAtU(p, u, nodes = curveFor(p), k = nextIndex(nodes, u, curveKey(p))) {
   if (k <= 0 || k >= nodes.length) return null;
   const a = nodes[k - 1], b = nodes[k], key = curveKey(p);
   if (isGap(p, a, b) || a.h == null) return null;
-  const f = (curveTime(p, t) - a[key]) / (b[key] - a[key]);
+  const f = (u - a[key]) / (b[key] - a[key]);
   let v = a.h + (b.h - a.h) * (1 - Math.cos(Math.PI * f)) / 2;
   if (a.c) for (let q = 0; q < a.c.length; q++) v += a.c[q] * Math.sin((q + 1) * Math.PI * f);
   return v;
 }
 // rising: true/false, or null when unknown (outside the data, or in a gap in the tables).
 // nextHi/nextLo stop at a gap: an event past a missing one is not the "next" one. gapAhead tells why one is missing.
-function stateAt(p, t) {
-  const ev = eventsFor(p), k = nextIndex(ev, t);
+// u: the same moment as curve time (UTC for DMI), so the hour that repeats when the clocks go back is read right.
+function stateAt(p, t, u = curveTime(p, t)) {
+  const ev = eventsFor(p), k = nextIndex(ev, u, curveKey(p));
   const gap = k > 0 && k < ev.length && isGap(p, ev[k - 1], ev[k]);
   let nextHi = null, nextLo = null, gapAhead = gap;
   for (let i = k; i < ev.length && !(nextHi && nextLo); i++) {
@@ -211,9 +223,9 @@ function stateAt(p, t) {
     if (gap) break; // inside the gap only the first event after it is sure to be the next of its kind
   }
   // Rising or falling follows the curve, so a small neap-tide turn that DMI does not list counts too.
-  const nodes = curveFor(p), kn = nextIndex(nodes, curveTime(p, t), curveKey(p));
+  const nodes = curveFor(p), kn = nextIndex(nodes, u, curveKey(p));
   const rising = kn > 0 && kn < nodes.length && !gap ? nodes[kn].hi : null;
-  return { rising, gap, gapAhead, level: levelAt(p, t, nodes, kn), nextHi, nextLo };
+  return { rising, gap, gapAhead, level: levelAtU(p, u, nodes, kn), nextHi, nextLo };
 }
 
 // ---------- State ----------
@@ -295,7 +307,7 @@ async function setCountry(c, portId, fromUser) {
     landStatus.textContent = "";
   } else pendingCountry = null;
   S.country = c; DEC = COUNTRIES[c].dec;
-  if (fromUser) { const u = new URL(location.href); if (c === "is") u.searchParams.delete("land"); else u.searchParams.set("land", c); history.replaceState(null, "", u); }
+  { const u = new URL(location.href); if (c === "is") u.searchParams.delete("land"); else u.searchParams.set("land", c); if (u.href !== location.href) history.replaceState(null, "", u); }
   setRange(c);
   S.start = clampStart(dayStart(countryNow())); S.followToday = true;
   S.month = thisMonth(); S.followMonth = true;
@@ -349,7 +361,8 @@ function renderDetail(keepChart = false) {
   // Position in degrees and whole minutes (rounding the minutes first, so 59.99′ becomes the next degree).
   const dm = v => { const m = Math.round(Math.abs(v) * 60); return `${Math.floor(m / 60)}°${String(m % 60).padStart(2, "0")}′`; };
   const pos = `${dm(p.lat)}N, ${dm(p.lon)}${T.W}`;
-  const zone = zoneLabel(p.tz, now);
+  // Winter and summer time of the place (most of the year it is one of them).
+  const y0 = Date.UTC(new Date(now).getUTCFullYear(), 0, 15), zone = zoneSpan(p.tz, y0, y0 + 181 * DAY);
   let ref;
   if (p.dmi) ref = T.refDmi(p, zone, p.ser) + " ";
   else {
@@ -358,7 +371,7 @@ function renderDetail(keepChart = false) {
   }
   document.getElementById("p-ref").textContent = ref + pos;
 
-  const st = stateAt(p, now);
+  const st = stateNow(p);
   const nowEl = document.getElementById("p-now");
   nowEl.textContent = "";
   if (st.rising != null) {
@@ -413,8 +426,8 @@ function renderRange(keepChart = false) {
   // The hint about reading the curve only makes sense where there is a curve.
   document.getElementById("chart-note-hint").hidden = S.port.timeOnly;
   // The zone of the days shown: summer or winter time, both when the clocks change in between.
-  const p = S.port, z0 = zoneLabel(p.tz, S.start), z1 = zoneLabel(p.tz, S.start + S.days * DAY - MIN);
-  document.getElementById("chart-note-text").textContent = p.dmi ? T.chartNoteDmi(z0 === z1 ? z0 : z0 + "/" + z1) : T.chartNote;
+  const p = S.port;
+  document.getElementById("chart-note-text").textContent = p.dmi ? T.chartNoteDmi(zoneSpan(p.tz, S.start, S.start + S.days * DAY - MIN)) : T.chartNote;
   if (!keepChart) drawChart(S.port, S.start, S.start + S.days * DAY, S.days);
 }
 
@@ -564,7 +577,8 @@ function renderMonth() {
   document.getElementById("m-next").disabled = m0 === monthKeys.at(-1);
   const m1 = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1);
   monthSel.value = m0;
-  document.getElementById("m-title").textContent = T.monthTitle(p, T.monthYear(m0));
+  // The month's own zone (summer or winter time), also on paper.
+  document.getElementById("m-title").textContent = T.monthTitle(p, T.monthYear(m0)) + (p.dmi ? " (" + zoneSpan(p.tz, m0, m1 - MIN) + ")" : "");
   const ev = eventsFor(p).filter(e => e.t >= m0 && e.t < m1);
   const tbl = document.getElementById("m-table");
   tbl.textContent = "";
@@ -601,7 +615,10 @@ function renderDiff() {
   const tb = el("tbody");
   if (p.dmi) {
     t.append(el("thead", {}, el("tr", {}, el("th", { textContent: "" }), el("th", { textContent: T.lvCol }))));
+    // DMI's spring levels come from the two main constituents only; where the tide is mixed they fall
+    // inside the mean levels (Tórshavn, Uummannaq) and would mislead, so those rows are left out.
     for (const k of ["HAT", "MHWS", "MHW", "MSL", "MLW", "MLWS", "LAT"]) {
+      if ((k === "MHWS" && p.lv.MHWS <= p.lv.MHW) || (k === "MLWS" && p.lv.MLWS >= p.lv.MLW)) continue;
       const v = k === "LAT" ? 0 : p.lv[k] / 100;
       tb.append(el("tr", {}, el("th", { textContent: T.lvNames[k] }), el("td", { textContent: num(v) + " m" })));
     }
@@ -633,7 +650,7 @@ function renderAll() {
   for (const g of COUNTRIES[c].groups) {
     tb.append(el("tr", { className: "grp" }, el("td", { colSpan: 4, textContent: T.groups[g] })));
     for (const p of PORTS.filter(p => p.group === g)) {
-      const now = nowAt(p), st = stateAt(p, now);
+      const now = nowAt(p), st = stateNow(p);
       const when = t => { const d = (dayStart(t) - dayStart(now)) / DAY; return d === 0 ? "" : " (" + (d === 1 ? T.tomorrow.toLowerCase() : T.shortDay(t)) + ")"; };
       const cell = e => e ? `${hm(e.t)}${e.h != null ? " · " + num(e.h) + " m" : ""}${when(e.t)}` : "–";
       const link = el("a", { href: "#" + p.id, textContent: p.name + (p.main ? " ●" : "") });
@@ -709,7 +726,7 @@ function updateMarkers() {
   const css = getComputedStyle(document.documentElement);
   const rise = css.getPropertyValue("--rise").trim(), fall = css.getPropertyValue("--fall").trim();
   for (const p of portsIn(S.country)) {
-    const now = nowAt(p), st = stateAt(p, now), m = markers[p.id];
+    const now = nowAt(p), st = stateNow(p), m = markers[p.id];
     if (!m) continue;
     m.setStyle({ fillColor: st.rising == null ? "#8a969e" : st.rising ? rise : fall, color: p === S.port ? "#111" : "#fff" });
     const nx = [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t)[0];
@@ -783,7 +800,9 @@ function setLang(code, fromUser) {
     try { localStorage.setItem("lang", code); } catch (e) {}
     const u = new URL(location.href); u.searchParams.set("lang", code); history.replaceState(null, "", u);
   }
+  const hadFocus = langNav.contains(document.activeElement);
   buildNavs();
+  if (hadFocus) langNav.querySelector(`a[lang="${code}"]`)?.focus();
   langNav.setAttribute("aria-label", T.language);
   for (const n of document.querySelectorAll("[data-t]")) n.textContent = T[n.dataset.t];
   for (const n of document.querySelectorAll("[data-t-html]")) n.innerHTML = T[n.dataset.tHtml]; // trusted texts from i18n.js
