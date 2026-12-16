@@ -26,7 +26,11 @@
 <meta property="og:image:alt" content="Tides of Iceland – sjavarfoll.jaa.is">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Sjávarföll við Ísland · Tides of Iceland","alternateName":["Tides of Iceland","Sjávarföll við Ísland","Tidevand ved Island","Gezeiten in Island","Marées en Islande","Tidevann på Island","Tides of the Faroe Islands","Sjóvarfall í Føroyum","Tides of Greenland","Tidevand i Grønland"],"url":"https://sjavarfoll.jaa.is/","inLanguage":["is","en","de","fr","da","nb","fo"],"description":"Tide times and tide tables for 50 harbours around Iceland, based on the Icelandic Coast Guard (Landhelgisgæsla Íslands) tide tables, and for the Faroe Islands and Greenland, based on data from DMI."}</script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Sjávarföll">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H">
 <style>
   :root {
     --bg: #f4f7f9; --card: #fff; --ink: #14212b; --muted: #55656f; --line: #d6dee3;
@@ -66,6 +70,12 @@
   .langs a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   header p { margin: .2rem 0 0; opacity: .9; }
   /* Country switch */
+  .install { display: flex; gap: .7rem; align-items: center; margin: 0 0 1rem; padding: .6rem .7rem .6rem .9rem; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--brass); border-radius: 8px; }
+  .install[hidden] { display: none; }
+  .install p { margin: 0; flex: 1; font-size: .95rem; }
+  .install .share { width: 1.5rem; height: 1.5rem; flex: none; color: var(--accent); }
+  .install button { flex: none; width: 2.2rem; height: 2.2rem; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+  .install button:hover { background: var(--area); }
   .landbar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
   .lands { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); box-shadow: 0 1px 3px rgba(8, 38, 64, .06); }
   .lands a { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .9rem; color: var(--ink); text-decoration: none; font-weight: 600; border-right: 1px solid var(--line); }
@@ -88,7 +98,8 @@
   .top { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1150px) { .top { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } #map-sec { position: sticky; top: 1rem; } }
 
-  #map { height: 520px; border-radius: 8px; border: 1px solid var(--line); }
+  /* Sea colour under the tiles: offline, the outline map (coast.js) is drawn on it. */
+  #map { background: #aad3df; height: 520px; border-radius: 8px; border: 1px solid var(--line); }
   @media (max-width: 600px) { #map { height: 340px; } }
   .legend { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-top: .5rem; font-size: .92rem; color: var(--muted); }
   .legend :is(.r, .f)::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .35em; vertical-align: -.05em; }
@@ -173,7 +184,7 @@
   #p-title:focus { outline: none; }
   @media print {
     :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --rise: #000; --fall: #000; --area: #fff; }
-    header, .landbar, #map-sec, .controls, #all-sec, #about, footer > :not(#footer-dmi), body[data-land=is] footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
+    header, #install-tip, .landbar, #map-sec, .controls, #all-sec, #about, footer > :not(#footer-dmi), body[data-land=is] footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
     body { background: #fff; font-size: 12px; } section { border: 0; padding: 0; background: #fff; } main { padding: 0; }
     th, td { padding: .15rem .4rem; } tr { break-inside: avoid; }
     #footer-dmi a::after { content: " (" attr(href) ")"; }
@@ -211,6 +222,11 @@
   </svg>
 </header>
 <main>
+  <div class="install" id="install-tip" hidden>
+    <svg class="share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 10H6v11h12V10h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <p data-t-html="installTip"></p>
+    <button type="button" id="install-close" data-t-aria="close" aria-label="Loka">×</button>
+  </div>
   <div class="landbar">
     <nav class="lands" id="lands" aria-label="Land"></nav>
     <p class="muted" id="land-status" role="status"></p>
@@ -282,7 +298,7 @@
   <p id="footer-dmi"></p>
 </footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
+<script src="vendor/leaflet/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script>
 <script src="data.js"></script>
 <script src="dmi.js"></script>
 <script src="i18n.js"></script>

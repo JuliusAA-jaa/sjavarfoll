@@ -693,6 +693,21 @@ function initMap() {
   if (window.ResizeObserver) new ResizeObserver(() => { map.invalidateSize({ animate: false }); if (!userMoved) fitMap(); }).observe(map.getContainer());
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 13 }).addTo(map);
   langMap();
+  addCoast();
+}
+// A simple coastline under the map tiles. Online the tiles cover it; offline (tiles missing) it still shows
+// land and sea so the places can be found and tapped. Loaded after the page, and saved for offline by sw.js.
+function addCoast() {
+  map.createPane("coast").style.zIndex = 150; // below the tiles (200)
+  const draw = () => {
+    if (typeof COAST === "undefined") return; // a top-level const is not on window
+    const rings = COAST.map(f => { const r = []; for (let i = 0; i < f.length; i += 2) r.push([f[i], f[i + 1]]); return [r]; }); // one polygon per island
+    L.polygon(rings, { pane: "coast", renderer: L.canvas({ pane: "coast" }), interactive: false,
+      color: "#8c9ba3", weight: 1, fillColor: "#f2efe9", fillOpacity: 1 }).addTo(map);
+  };
+  const sc = document.createElement("script");
+  sc.src = "coast.js"; sc.onload = draw;
+  document.body.append(sc);
 }
 // The open country's places on the map.
 function placeMarkers() {
@@ -810,6 +825,24 @@ function setLang(code, fromUser) {
   applyCountry();
   fillPortPicker(); fillMonthPicker(); langMap();
   if (S.port) { renderDetail(); renderAll(); updateMarkers(); highlightMarker(); }
+}
+
+// ---------- Offline and home screen ----------
+// sw.js keeps the site and tables on the device so they also work with no signal.
+if ("serviceWorker" in navigator && location.protocol !== "file:")
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+// iPhone and iPad have no install button, so show once how to add the site to the Home Screen.
+{
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const added = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  let seen = false;
+  try { seen = !!localStorage.getItem("install-tip"); } catch (e) {}
+  const tip = document.getElementById("install-tip");
+  if (ios && !added && !seen) tip.hidden = false;
+  document.getElementById("install-close").onclick = () => {
+    tip.hidden = true;
+    try { localStorage.setItem("install-tip", "1"); } catch (e) {}
+  };
 }
 
 // ---------- Start ----------
