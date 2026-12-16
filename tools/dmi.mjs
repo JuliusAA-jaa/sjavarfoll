@@ -29,8 +29,8 @@ const TZ = { fo: "Atlantic/Faroe", gl: "America/Nuuk" };
 const TZ_STATION = { Danmarkshavn: "America/Danmarkshavn", Pituffik: "America/Thule" };
 const DMI_OFFSET = { fo: 0, gl: -120 }; // minutes from UTC of the times in DMI's files
 
+// Fetch always downloads afresh (into a new folder), so the date in fetched.txt is the date of the data.
 const get = async (url, file) => {
-  if (fs.existsSync(file) && fs.statSync(file).size > 0) return;
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (tide table site; sjavarfoll.jaa.is)" } });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -38,8 +38,8 @@ const get = async (url, file) => {
 };
 
 // Station list from the table page's script: DATA = { dk: [...], grl: [{title, rows: [{name, slug}]}], fro: [...] }.
-function stationList() {
-  const html = fs.readFileSync(path.join(WORK, "tidevandstabeller.html"), "utf8");
+function stationList(dir = WORK) {
+  const html = fs.readFileSync(path.join(dir, "tidevandstabeller.html"), "utf8");
   const out = [];
   for (const [key, c] of [["grl", "gl"], ["fro", "fo"]]) {
     const s = html.indexOf(`\n    ${key}: [`), e = html.indexOf("\n    ],", s);
@@ -55,14 +55,19 @@ function stationList() {
 }
 
 if (cmd === "fetch") {
-  fs.rmSync(path.join(WORK, "tidevandstabeller.html"), { force: true });
-  await get(PAGE, path.join(WORK, "tidevandstabeller.html"));
-  const list = stationList();
+  // Download everything into a fresh folder and swap it in only when all files arrived,
+  // so a failed run leaves the last complete download (and its date) in place.
+  const NEW = WORK + ".new";
+  fs.rmSync(NEW, { recursive: true, force: true });
+  await get(PAGE, path.join(NEW, "tidevandstabeller.html"));
+  const list = stationList(NEW);
   console.log(list.length, "stations");
   for (const y of YEARS) for (const s of list) for (const ext of ["t.txt", "tmp.txt"]) {
-    await get(`${FILES}${y}/${s.slug}.${ext}`, path.join(WORK, String(y), `${s.slug}.${ext}`));
+    await get(`${FILES}${y}/${s.slug}.${ext}`, path.join(NEW, String(y), `${s.slug}.${ext}`));
   }
-  fs.writeFileSync(path.join(WORK, "fetched.txt"), new Date().toISOString().slice(0, 10) + "\n");
+  fs.writeFileSync(path.join(NEW, "fetched.txt"), new Date().toISOString().slice(0, 10) + "\n");
+  fs.rmSync(WORK, { recursive: true, force: true });
+  fs.renameSync(NEW, WORK);
   console.log("done");
   process.exit(0);
 }
@@ -235,7 +240,12 @@ for (const s of list) {
 if (fs.existsSync(path.join(root, "data.js"))) {
   const lhg = fs.readFileSync(path.join(root, "data.js"), "utf8");
   // Icelandic port ids are slugs of their names; never let a DMI id take one.
-  for (const s of stations) if (lhg.includes(`"name":"${s.name.toUpperCase()}"`)) fail("id clash with Iceland: " + s.id);
+  // Same slug rule as app.js.
+  const slug = s => s.toLowerCase().replace(/þ/g, "th").replace(/æ/g, "ae").replace(/ð/g, "d")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const isIds = new Set([...lhg.matchAll(/"name":"([^"]+)"/g)].map(m => slug(m[1])).concat("thorlakshofn"));
+  if (isIds.size < 40) fail("could not read the Icelandic port names from data.js");
+  for (const s of stations) if (isIds.has(s.id)) fail("id clash with Iceland: " + s.id);
 }
 if (stations.filter(s => s.c === "fo").length < 10 || stations.filter(s => s.c === "gl").length < 60) fail("too few stations");
 console.log(`${seamFilled} turning points at the turn of the year taken from the 10-minute series`);

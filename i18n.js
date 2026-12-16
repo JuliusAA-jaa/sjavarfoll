@@ -73,7 +73,7 @@ const I18N = {
     thorNote: "Þorlákshöfn er aðalhöfn án aukahafna í töflu II.",
     allTitle: "Allt landið núna",
     allCols: ["Staður", "Núna", "Næsta flóð", "Næsta fjara"],
-    allTime: (t, time) => { const d = new Date(t); return `Staðan ${IS_WD_ACC[d.getUTCDay()]} ${d.getUTCDate()}. ${IS_MONTHS[d.getUTCMonth()]} kl. ${time}. ↑ aðfall, ↓ útfall, ● aðalhöfn. Smelltu á stað til að sjá nánar.`; },
+    allTime: (t, time, z = "", main = true) => { const d = new Date(t); return `Staðan ${IS_WD_ACC[d.getUTCDay()]} ${d.getUTCDate()}. ${IS_MONTHS[d.getUTCMonth()]} kl. ${time}${z}. ↑ aðfall, ↓ útfall${main ? ", ● aðalhöfn" : ""}. Smelltu á stað til að sjá nánar.`; },
     groups: {
       reykjavik: "Suðvesturland og Vesturland (miðað við Reykjavík)", thorlakshofn: "Suðurland",
       isafjordur: "Vestfirðir (miðað við Ísafjörð)", siglufjordur: "Norðurland (miðað við Siglufjörð)", djupivogur: "Austurland (miðað við Djúpavog)",
@@ -161,7 +161,7 @@ const I18N = {
     thorNote: "Þorlákshöfn is a standard port with no secondary ports in Table II.",
     allTitle: "All of Iceland now",
     allCols: ["Place", "Now", "Next HW", "Next LW"],
-    allTime: (t, time) => `As of ${I18N.en.longDay(t)}, ${time}. ↑ rising, ↓ falling, ● standard port. Click a place for details.`,
+    allTime: (t, time, z = "", main = true) => `As of ${I18N.en.longDay(t)}, ${time}${z}. ↑ rising, ↓ falling${main ? ", ● standard port" : ""}. Click a place for details.`,
     groups: {
       reykjavik: "South-west and west (standard port: Reykjavík)", thorlakshofn: "South",
       isafjordur: "Westfjords (standard port: Ísafjörður)", siglufjordur: "North (standard port: Siglufjörður)", djupivogur: "East (standard port: Djúpivogur)",
@@ -249,7 +249,7 @@ const I18N = {
     thorNote: "Þorlákshöfn ist ein Bezugsort ohne Anschlussorte in Tafel II.",
     allTitle: "Ganz Island jetzt",
     allCols: ["Ort", "Jetzt", "Nächstes HW", "Nächstes NW"],
-    allTime: (t, time) => `Stand: ${I18N.de.longDay(t)}, ${time} Uhr. ↑ steigend, ↓ fallend, ● Bezugsort. Klicken Sie auf einen Ort für Details.`,
+    allTime: (t, time, z = "", main = true) => `Stand: ${I18N.de.longDay(t)}, ${time} Uhr${z}. ↑ steigend, ↓ fallend${main ? ", ● Bezugsort" : ""}. Klicken Sie auf einen Ort für Details.`,
     groups: {
       reykjavik: "Südwesten und Westen (bezogen auf Reykjavík)", thorlakshofn: "Süden",
       isafjordur: "Westfjorde (bezogen auf Ísafjörður)", siglufjordur: "Norden (bezogen auf Siglufjörður)", djupivogur: "Osten (bezogen auf Djúpivogur)",
@@ -289,7 +289,7 @@ const I18N = {
       <p>Die Tafeln enthalten nur die astronomischen Gezeiten. Wind, Luftdruck und Strömung können den Wasserstand erheblich verändern.</p>
       <p><b>Nicht für die Navigation.</b> Verwenden Sie die amtlichen Tafeln auf <a href="https://www.dmi.dk/hav-og-is/temaforside-tidevand/tidevandstabeller" target="_blank" rel="noopener">dmi.dk</a>.
          Quelle: DMI. Auf Grundlage von Daten des DMI, weiterverarbeitet. Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`,
-    footerDmi: date => `Quelle für Färöer und Grönland: DMI (Dänisches Meteorologisches Institut), Gezeitentafeln abgerufen am ${date}. Auf Grundlage von Daten des DMI, weiterverarbeitet. Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.`,
+    footerDmi: date => `Quelle für die Färöer und Grönland: DMI (Dänisches Meteorologisches Institut), Gezeitentafeln abgerufen am ${date}. Auf Grundlage von Daten des DMI, weiterverarbeitet. Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>.`,
     footer: 'Quelle für Island: Isländische Küstenwache, Abteilung für Hydrographie. Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>.'
   },
 
@@ -337,7 +337,7 @@ const I18N = {
     thorNote: "Þorlákshöfn est un port de référence sans port secondaire dans la table II.",
     allTitle: "Toute l’Islande maintenant",
     allCols: ["Lieu", "Maintenant", "Prochaine PM", "Prochaine BM"],
-    allTime: (t, time) => `Situation du ${I18N.fr.longDay(t).toLowerCase()} à ${time}. ↑ montante, ↓ descendante, ● port de référence. Cliquez sur un lieu pour le détail.`,
+    allTime: (t, time, z = "", main = true) => `Situation du ${I18N.fr.longDay(t).toLowerCase()} à ${time}${z}. ↑ montante, ↓ descendante${main ? ", ● port de référence" : ""}. Cliquez sur un lieu pour le détail.`,
     groups: {
       reykjavik: "Sud-ouest et ouest (rattachés à Reykjavík)", thorlakshofn: "Sud",
       isafjordur: "Fjords de l’Ouest (rattachés à Ísafjörður)", siglufjordur: "Nord (rattachés à Siglufjörður)", djupivogur: "Est (rattachés à Djúpivogur)",
@@ -425,7 +425,7 @@ const I18N = {
     thorNote: "Þorlákshöfn er en standardhavn uden sekundærhavne i tabel II.",
     allTitle: "Hele Island nu",
     allCols: ["Sted", "Nu", "Næste HV", "Næste LV"],
-    allTime: (t, time) => `Opdateret ${I18N.da.longDay(t).toLowerCase()} kl. ${time}. ↑ stigende, ↓ faldende, ● standardhavn. Klik på et sted for detaljer.`,
+    allTime: (t, time, z = "", main = true) => `Opdateret ${I18N.da.longDay(t).toLowerCase()} kl. ${time}${z}. ↑ stigende, ↓ faldende${main ? ", ● standardhavn" : ""}. Klik på et sted for detaljer.`,
     groups: {
       reykjavik: "Sydvest og vest (standardhavn: Reykjavík)", thorlakshofn: "Syd",
       isafjordur: "Vestfjordene (standardhavn: Ísafjörður)", siglufjordur: "Nord (standardhavn: Siglufjörður)", djupivogur: "Øst (standardhavn: Djúpivogur)",
@@ -513,7 +513,7 @@ const I18N = {
     thorNote: "Þorlákshöfn er en standardhavn uten sekundærhavner i tabell II.",
     allTitle: "Hele Island nå",
     allCols: ["Sted", "Nå", "Neste HV", "Neste LV"],
-    allTime: (t, time) => `Status ${I18N.nb.longDay(t).toLowerCase()} kl. ${time}. ↑ stigende, ↓ synkende, ● standardhavn. Klikk på et sted for detaljer.`,
+    allTime: (t, time, z = "", main = true) => `Status ${I18N.nb.longDay(t).toLowerCase()} kl. ${time}${z}. ↑ stigende, ↓ synkende${main ? ", ● standardhavn" : ""}. Klikk på et sted for detaljer.`,
     groups: {
       reykjavik: "Sørvest og vest (standardhavn: Reykjavík)", thorlakshofn: "Sør",
       isafjordur: "Vestfjordene (standardhavn: Ísafjörður)", siglufjordur: "Nord (standardhavn: Siglufjörður)", djupivogur: "Øst (standardhavn: Djúpivogur)",
@@ -591,7 +591,7 @@ const I18N = {
     chartHint: "Fær músina ella fingurin yvir kurvuna fyri at lesa hæddina.",
     noTables: "Ongar sjóvarfallstalvur fyri hesar dagarnar.",
     now: "Nú",
-    chartAria: (p, t0, n) => `Vatnstøða – ${p.name}, frá ${I18N.fo.longDay(t0).toLowerCase()}, ${n} ${n === 1 ? "dagur" : "dagar"}`,
+    chartAria: (p, t0, n) => `Vatnstøða – ${p.name}: ${I18N.fo.longDay(t0).toLowerCase()} og fram, ${n} ${n === 1 ? "dagur" : "dagar"}`,
     hw: "flóð", lw: "fjøra", HW: "Flóð", LW: "Fjøra",
     monthTitle: (p, m) => `Mánaðartalva fyri ${p.name}: ${m}`,
     month: "Mánaði", prevMonth: "Undanfarni mánaði", nextMonth: "Næsti mánaði", print: "Prenta",
@@ -607,9 +607,9 @@ const I18N = {
     thorNote: "Þorlákshöfn er ein høvuðshavn uttan aukahavnir í talvu II.",
     allTitle: "Alt Ísland nú",
     allCols: ["Stað", "Nú", "Næsta flóð", "Næsta fjøra"],
-    allTime: (t, time) => `Støðan ${I18N.fo.longDay(t).toLowerCase()} kl. ${time}. ↑ stígandi, ↓ fallandi, ● høvuðshavn. Trýst á eitt stað fyri at síggja meira.`,
+    allTime: (t, time, z = "", main = true) => `Støðan: ${I18N.fo.longDay(t).toLowerCase()} kl. ${time}${z}. ↑ stígandi, ↓ fallandi${main ? ", ● høvuðshavn" : ""}. Trýst á eitt stað fyri at síggja meira.`,
     groups: {
-      reykjavik: "Útsynningur og vestur (høvuðshavn: Reykjavík)", thorlakshofn: "Suðurland",
+      reykjavik: "Suðvestur og vestur (høvuðshavn: Reykjavík)", thorlakshofn: "Suðurland",
       isafjordur: "Vestfirðir (høvuðshavn: Ísafjørður)", siglufjordur: "Norðurland (høvuðshavn: Siglufjørður)", djupivogur: "Eysturland (høvuðshavn: Djúpivogur)",
       "fo": "Føroyar", "gl-s": "Vesturgrønland sunnan fyri 65° N", "gl-m": "Vesturgrønland frá 65° N til Diskovíkina", "gl-n": "Diskovíkin og norðureftir", "gl-e": "Eysturgrønland"
     },

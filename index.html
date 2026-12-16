@@ -172,7 +172,7 @@
   #p-title:focus { outline: none; }
   @media print {
     :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --rise: #000; --fall: #000; --area: #fff; }
-    header, .landbar, #map-sec, .controls, #all-sec, #about, footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
+    header, .landbar, #map-sec, .controls, #all-sec, #about, footer > :not(#footer-dmi), body[data-land=is] footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
     body { background: #fff; font-size: 12px; } section { border: 0; padding: 0; background: #fff; } main { padding: 0; }
     th, td { padding: .15rem .4rem; } tr { break-inside: avoid; }
     .days tr.past { opacity: 1; } .days tr.today, .days tr.today th[scope=row] { background: none; }

@@ -63,8 +63,9 @@ function tzOffset(tz, t) {
   return o;
 }
 const toLocal = (tz, t) => t + tzOffset(tz, t);
-// UTC of a local time (in the repeated hour when the clocks go back, the first of the two).
-const fromLocal = (tz, t) => t - tzOffset(tz, t - tzOffset(tz, t));
+// UTC of a local time: in the hour that repeats when the clocks go back, the first of the two;
+// a local time skipped when the clocks go forward counts as the zone's new time.
+const fromLocal = (tz, t) => { const u = t - tzOffset(tz, t - DAY); return toLocal(tz, u) === t ? u : t - tzOffset(tz, t + DAY); };
 const nowAt = p => toLocal(p.tz, Date.now());
 // "UTC−1" for the zone's offset at local time t.
 const zoneLabel = (tz, t) => { const h = tzOffset(tz, t - tzOffset(tz, t)) / HOUR; return "UTC" + (h ? (h > 0 ? "+" : "−") + Math.abs(h) : ""); };
@@ -254,8 +255,12 @@ sel.addEventListener("change", () => selectPort(sel.value, true));
 function selectPort(id, fromUser) {
   const p = isPort(id) ? byId[id] : byId[COUNTRIES[S.country || "is"].home];
   if (p.c !== S.country) return setCountry(p.c, p.id, fromUser);
+  if (pendingCountry) { ++countryReq; pendingCountry = null; landStatus.textContent = ""; } // a place chosen while another country loads wins
   S.port = p;
   sel.value = p.id;
+  // Pituffik and Danmarkshavn keep other time than Nuuk: "today" is the place's own day.
+  if (S.followToday) S.start = clampStart(dayStart(nowAt(p)));
+  if (S.followMonth) S.month = thisMonth();
   try { localStorage.setItem("port", p.id); localStorage.setItem("port-" + p.c, p.id); } catch (e) {}
   if (fromUser) history.replaceState(null, "", location.search + "#" + p.id);
   for (const a of langNav.children) a.href = langHref(a.lang); // keep the place when a link opens in a new tab
@@ -274,16 +279,21 @@ const loadScript = src => new Promise((res, rej) => {
   document.head.append(s);
 });
 const storedPort = c => { try { const id = localStorage.getItem("port-" + c); if (isPort(id) && byId[id].c === c) return id; } catch (e) {} return COUNTRIES[c].home; };
-let countryReq = 0;
+let countryReq = 0, pendingCountry = null;
 // Open a country (loading its tides first) and show one of its places.
 async function setCountry(c, portId, fromUser) {
   const req = ++countryReq;
+  landStatus.textContent = "";
   if (c !== "is" && !window.DMI_TIDES?.[c]) {
+    pendingCountry = c;
     landStatus.textContent = T.loading;
-    try { await loadScript(`dmi-${c}.js`); } catch (e) { if (req === countryReq) landStatus.textContent = T.loadFail; return; }
+    let ok = true;
+    try { await loadScript(`dmi-${c}.js`); } catch (e) { ok = false; }
     if (req !== countryReq) return; // the user picked something else meanwhile
+    pendingCountry = null;
+    if (!ok || !window.DMI_TIDES?.[c]) { landStatus.textContent = T.loadFail; return; }
     landStatus.textContent = "";
-  }
+  } else pendingCountry = null;
   S.country = c; DEC = COUNTRIES[c].dec;
   if (fromUser) { const u = new URL(location.href); if (c === "is") u.searchParams.delete("land"); else u.searchParams.set("land", c); history.replaceState(null, "", u); }
   setRange(c);
@@ -299,6 +309,10 @@ async function setCountry(c, portId, fromUser) {
 function applyCountry() {
   const c = S.country;
   if (!c) return;
+  document.body.dataset.land = c; // print: the DMI credit goes with DMI tables
+  let robots = document.querySelector('meta[name=robots]');
+  if (T.draft && !robots) document.head.append(robots = el("meta", { name: "robots", content: "noindex" }));
+  else if (!T.draft && robots) robots.remove();
   for (const a of landNav.children) a.setAttribute("aria-current", String(a.dataset.land === c));
   const n = portsIn(c).length;
   document.getElementById("site-title").textContent = T.titles[c];
@@ -320,7 +334,7 @@ function applyCountry() {
 function canonical() {
   const q = new URLSearchParams(location.search), u = new URLSearchParams();
   if (S.country && S.country !== "is") u.set("land", S.country);
-  if (q.has("lang")) u.set("lang", LANG);
+  if (q.has("lang")) u.set("lang", T.draft ? "da" : LANG); // the Greenlandic draft is Danish for now
   const q2 = u.toString();
   return "https://sjavarfoll.jaa.is/" + (q2 ? "?" + q2 : "");
 }
@@ -343,7 +357,6 @@ function renderDetail(keepChart = false) {
     if (p.timeOnly) ref += T.timeOnly + " ";
   }
   document.getElementById("p-ref").textContent = ref + pos;
-  document.getElementById("chart-note-text").textContent = p.dmi ? T.chartNoteDmi(zone) : T.chartNote;
 
   const st = stateAt(p, now);
   const nowEl = document.getElementById("p-now");
@@ -399,6 +412,9 @@ function renderRange(keepChart = false) {
   for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", String(+b.dataset.days === S.days));
   // The hint about reading the curve only makes sense where there is a curve.
   document.getElementById("chart-note-hint").hidden = S.port.timeOnly;
+  // The zone of the days shown: summer or winter time, both when the clocks change in between.
+  const p = S.port, z0 = zoneLabel(p.tz, S.start), z1 = zoneLabel(p.tz, S.start + S.days * DAY - MIN);
+  document.getElementById("chart-note-text").textContent = p.dmi ? T.chartNoteDmi(z0 === z1 ? z0 : z0 + "/" + z1) : T.chartNote;
   if (!keepChart) drawChart(S.port, S.start, S.start + S.days * DAY, S.days);
 }
 
@@ -428,7 +444,7 @@ function drawChart(p, t0, t1, days) {
   const hs = timeOnly ? [0, 1] : curve.filter(e => e.t >= t0 - 8 * HOUR && e.t <= t1 + 8 * HOUR).map(e => e.h);
   // Round the scale to 0.5 m, or finer where the tide is small (the Faroes).
   const span = Math.max(...hs) - Math.min(0, ...hs);
-  const u = span > 1.5 ? 0.5 : span > 0.6 ? 0.25 : 0.1;
+  const u = p.c === "is" || span > 1.5 ? 0.5 : span > 0.6 ? 0.25 : 0.1;
   const lo = timeOnly ? 0 : Math.floor(Math.min(0, ...hs) / u + 1e-9) * u;
   const hiV = timeOnly ? 1 : Math.ceil(Math.max(...hs) / u - 1e-9) * u + u;
   const x = t => L + (t - t0) / (t1 - t0) * pw;
@@ -533,7 +549,7 @@ function fillMonthPicker() {
 }
 // The month of today, within the data. The table follows it until the user picks another month.
 const thisMonth = () => {
-  const n = new Date(countryNow()), m = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 1);
+  const n = new Date(S.port ? nowAt(S.port) : countryNow()), m = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 1);
   return monthKeys.includes(m) ? m : m > monthKeys.at(-1) ? monthKeys.at(-1) : monthKeys[0];
 };
 const setMonth = m => { S.month = m; S.followMonth = m === thisMonth(); renderMonth(); };
@@ -611,7 +627,7 @@ function renderAll() {
   if (!S.country) return;
   const c = S.country, cnow = countryNow(), tb = document.querySelector("#all tbody");
   // In Greenland a few places keep other time: name the zone of the time shown.
-  document.getElementById("all-time").textContent = T.allTime(cnow, hm(cnow) + (c === "is" ? "" : " (" + zoneLabel(COUNTRIES[c].tz, cnow) + ")"));
+  document.getElementById("all-time").textContent = T.allTime(cnow, hm(cnow), c === "is" ? "" : " (" + zoneLabel(COUNTRIES[c].tz, cnow) + ")", c === "is");
   const focusId = document.activeElement?.closest?.("#all") ? document.activeElement.dataset.id : null;
   tb.textContent = "";
   for (const g of COUNTRIES[c].groups) {
@@ -621,9 +637,10 @@ function renderAll() {
       const when = t => { const d = (dayStart(t) - dayStart(now)) / DAY; return d === 0 ? "" : " (" + (d === 1 ? T.tomorrow.toLowerCase() : T.shortDay(t)) + ")"; };
       const cell = e => e ? `${hm(e.t)}${e.h != null ? " · " + num(e.h) + " m" : ""}${when(e.t)}` : "–";
       const link = el("a", { href: "#" + p.id, textContent: p.name + (p.main ? " ●" : "") });
+      const otherZone = p.tz !== COUNTRIES[c].tz ? el("span", { className: "muted", textContent: " (" + zoneLabel(p.tz, now) + ")" }) : "";
       link.dataset.id = p.id;
       const tr = el("tr", { className: p === S.port ? "sel" : "" },
-        el("th", { scope: "row" }, link),
+        el("th", { scope: "row" }, link, otherZone),
         el("td", { className: st.rising == null ? "st" : "st " + (st.rising ? "r" : "f"),
           title: st.rising == null ? (st.gap ? T.gap : "") : st.rising ? T.risingLong : T.fallingLong,
           textContent: st.rising == null ? "–" : (st.rising ? "↑ " : "↓ ") + (st.level != null ? num(st.level) + " m" : st.rising ? T.rising : T.falling) }),
@@ -742,10 +759,10 @@ function buildNavs() {
   landNav.textContent = "";
   landNav.setAttribute("aria-label", T.countryNav);
   for (const c of Object.keys(COUNTRIES)) {
-    const a = el("a", { href: "?land=" + c + (LANG !== "is" ? "&lang=" + LANG : "") }, el("span", { className: "flag", innerHTML: LAND_FLAGS[c] }), T.countries[c]);
+    const a = el("a", { href: "?" + (c === "is" ? "" : "land=" + c + "&") + "lang=" + LANG }, el("span", { className: "flag", innerHTML: LAND_FLAGS[c] }), T.countries[c]);
     a.dataset.land = c;
     a.setAttribute("aria-current", String(c === S.country));
-    a.onclick = ev => { if (!plainClick(ev)) return; ev.preventDefault(); if (c !== S.country) setCountry(c, storedPort(c), true); };
+    a.onclick = ev => { if (!plainClick(ev)) return; ev.preventDefault(); if (c !== (pendingCountry ?? S.country)) setCountry(c, storedPort(c), true); };
     landNav.append(a);
   }
 }
@@ -794,7 +811,7 @@ initMap();
   else if (!isPort(id)) id = LANG === "fo" && COUNTRIES.fo ? "torshavn" : LANG === "kl" && COUNTRIES.gl ? "nuuk" : "reykjavik";
   setCountry(byId[id].c, id, !!location.hash && !isPort(hashId));
 }
-window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (isPort(id)) selectPort(id, false); });
+window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (isPort(id)) selectPort(id, byId[id].c !== S.country); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", updateMarkers);
 // Refresh "now" every minute. Keeps the chosen date and month; moves "today" on after midnight.
 setInterval(() => {
