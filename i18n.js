@@ -6,8 +6,6 @@
 const LANGS = [
   ["is", "Íslenska"], ["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["da", "Dansk"], ["nb", "Norsk"], ["fo", "Føroyskt"]
 ];
-// Greenlandic is a draft until a native speaker has read it: reachable only with ?lang=kl, not in the language list.
-const LANGS_HIDDEN = [["kl", "Kalaallisut"]];
 
 const IS_WEEKDAYS = ["Sunnudagur", "Mánudagur", "Þriðjudagur", "Miðvikudagur", "Fimmtudagur", "Föstudagur", "Laugardagur"];
 const IS_WD_SHORT = ["Sun", "Mán", "Þri", "Mið", "Fim", "Fös", "Lau"];
@@ -669,13 +667,3 @@ for (const [code, T] of Object.entries(I18N)) {
   T.fullDate = t => fDate.format(t);
 }
 
-// Greenlandic (Kalaallisut): a DRAFT of the most visible words, to be checked by a native speaker.
-// Everything not given here is shown in Danish.
-I18N.kl = Object.assign({}, I18N.da, {
-  locale: "kl-GL", draft: true,
-  language: "Oqaatsit",
-  map: "Nunap assinga",
-  today: "Ullumi", tomorrow: "Aqagu", yesterday: "Ippassaq",
-  now: "Massakkut",
-  countries: { is: "Islandi", fo: "Savalimmiut", gl: "Kalaallit Nunaat" }
-});

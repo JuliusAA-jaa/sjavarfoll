@@ -322,9 +322,6 @@ function applyCountry() {
   const c = S.country;
   if (!c) return;
   document.body.dataset.land = c; // print: the DMI credit goes with DMI tables
-  let robots = document.querySelector('meta[name=robots]');
-  if (T.draft && !robots) document.head.append(robots = el("meta", { name: "robots", content: "noindex" }));
-  else if (!T.draft && robots) robots.remove();
   for (const a of landNav.children) a.setAttribute("aria-current", String(a.dataset.land === c));
   const n = portsIn(c).length;
   document.getElementById("site-title").textContent = T.titles[c];
@@ -346,7 +343,7 @@ function applyCountry() {
 function canonical() {
   const q = new URLSearchParams(location.search), u = new URLSearchParams();
   if (S.country && S.country !== "is") u.set("land", S.country);
-  if (q.has("lang")) u.set("lang", T.draft ? "da" : LANG); // the Greenlandic draft is Danish for now
+  if (q.has("lang")) u.set("lang", LANG);
   const q2 = u.toString();
   return "https://sjavarfoll.jaa.is/" + (q2 ? "?" + q2 : "");
 }
@@ -756,16 +753,15 @@ const FLAGS = {
       `<path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="2"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg>`,
   de: `<svg viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#dd0000"/><rect y="2" width="5" height="1" fill="#ffce00"/></svg>`,
   da: `<svg viewBox="0 0 37 28" aria-hidden="true"><rect width="37" height="28" fill="#c8102e"/><path d="M14 0v28M0 14h37" stroke="#fff" stroke-width="4"/></svg>`,
-  fr: `<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ed2939"/></svg>`,
-  kl: GREENLAND
+  fr: `<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ed2939"/></svg>`
 };
 const LAND_FLAGS = { is: FLAGS.is, fo: FLAGS.fo, gl: GREENLAND };
 const langHref = code => "?" + (S.port && S.port.c !== "is" ? "land=" + S.port.c + "&" : "") + "lang=" + code + (S.port ? "#" + S.port.id : "");
 const plainClick = ev => !(ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey);
 function buildNavs() {
-  // Languages; the Greenlandic draft only while it is in use.
+  // Languages
   langNav.textContent = "";
-  for (const [code, label] of LANGS.concat(LANGS_HIDDEN.filter(([c]) => c === LANG))) {
+  for (const [code, label] of LANGS) {
     const a = el("a", { href: langHref(code), title: label, lang: code },
       el("span", { className: "flag", innerHTML: FLAGS[code] }), code === "nb" ? "NO" : code.toUpperCase()); // trusted static SVG
     a.setAttribute("aria-current", String(code === LANG));
@@ -785,11 +781,11 @@ function buildNavs() {
 }
 function pickLang() {
   const q = new URLSearchParams(location.search).get("lang");
-  // Swedes read Norwegian easily. The Greenlandic draft only when asked for by address; otherwise Danish.
-  const norm = (c, asked) => { c = (c || "").toLowerCase().split("-")[0]; return ["no", "nn", "sv"].includes(c) ? "nb" : c === "kl" && !asked ? "da" : c; };
+  // Swedes read Norwegian easily; Greenlanders get Danish (no Greenlandic yet).
+  const norm = c => { c = (c || "").toLowerCase().split("-")[0]; return ["no", "nn", "sv"].includes(c) ? "nb" : c === "kl" ? "da" : c; };
   const ok = c => typeof c === "string" && Object.hasOwn(I18N, c);
-  if (ok(norm(q, true))) return norm(q, true);
-  try { const s = localStorage.getItem("lang"); if (ok(s) && s !== "kl") return s; } catch (e) {}
+  if (ok(norm(q))) return norm(q);
+  try { const s = localStorage.getItem("lang"); if (ok(s)) return s; } catch (e) {}
   for (const l of navigator.languages || [navigator.language]) if (ok(norm(l))) return norm(l);
   return "en";
 }
@@ -827,7 +823,7 @@ initMap();
   try { id = localStorage.getItem("port"); } catch (e) {}
   if (isPort(hashId)) id = hashId;
   else if (Object.hasOwn(COUNTRIES, land || "")) id = storedPort(land);
-  else if (!isPort(id)) id = LANG === "fo" && COUNTRIES.fo ? "torshavn" : LANG === "kl" && COUNTRIES.gl ? "nuuk" : "reykjavik";
+  else if (!isPort(id)) id = LANG === "fo" && COUNTRIES.fo ? "torshavn" : "reykjavik";
   setCountry(byId[id].c, id, !!location.hash && !isPort(hashId));
 }
 window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (isPort(id)) selectPort(id, byId[id].c !== S.country); });
