@@ -898,6 +898,12 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
 }
 
 // "All of … now", the month table and Table II are folded until clicked; the browser remembers which were left open.
+// Offline steps: show only the visitor's own kind of device (iPhone/iPad, Android or computer) until asked for the rest.
+{
+  const ua = navigator.userAgent, sec = document.getElementById("offline");
+  sec.dataset.os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(ua) ? "android" : "pc";
+  document.getElementById("os-all").onclick = () => { sec.dataset.os = "all"; };
+}
 for (const btn of document.querySelectorAll("button.fold")) {
   const body = document.getElementById(btn.getAttribute("aria-controls")), key = btn.dataset.key || "all-open";
   const show = open => { btn.setAttribute("aria-expanded", open); body.hidden = !open; };

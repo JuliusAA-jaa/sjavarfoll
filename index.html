@@ -192,7 +192,15 @@
   .diff td[colspan] { text-align: left; white-space: normal; }
   .diff tbody th { font-weight: 400; color: var(--ink); font-size: .95rem; }
   footer { max-width: 1200px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .9rem; }
-  #offline p { margin: .4rem 0; max-width: 60rem; }
+  #offline p { margin: 8px 0; max-width: 60rem; }
+  #offline h2 { margin: 0; }
+  #offline-body { margin-top: 8px; }
+  /* Only the steps for the visitor's own device; "other devices" shows them all. */
+  #offline[data-os=ios] .os:not([data-os=ios]), #offline[data-os=android] .os:not([data-os=android]), #offline[data-os=pc] .os:not([data-os=pc]) { display: none; }
+  #offline[data-os=all] .os-more { display: none; }
+  #offline .os-more { margin: 0; }
+  #offline .os p { color: var(--muted); font-size: .95rem; }
+  button.link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; }
   #install-row { margin: .6rem 0 .8rem; }
   button.primary { display: inline-flex; align-items: center; gap: .5rem; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: .55rem 1rem; }
   button.primary:hover { filter: brightness(1.1); }
@@ -328,9 +336,12 @@
   </section>
 
   <section id="offline">
-    <h2 data-t="offlineTitle">Án netsambands</h2>
+    <h2><button type="button" class="fold" id="offline-toggle" aria-expanded="false" aria-controls="offline-body" data-key="offline-open"><span data-t="offlineTitle">Án netsambands</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h2>
     <p id="install-row" hidden><button type="button" id="install-btn" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="installBtn">Setja upp sem app</span></button></p>
-    <div data-t-html="offlineHtml"></div>
+    <div id="offline-body" hidden>
+      <div data-t-html="offlineHtml"></div>
+      <p class="os-more"><button type="button" class="link" id="os-all" data-t="otherDevices">Sjá leiðbeiningar fyrir önnur tæki</button></p>
+    </div>
   </section>
 
   <section id="about">
