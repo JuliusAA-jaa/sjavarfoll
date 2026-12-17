@@ -100,6 +100,16 @@
   .legend :is(.r, .f)::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .35em; vertical-align: -.05em; }
   .legend .r::before { background: var(--rise); } .legend .f::before { background: var(--fall); }
   .leaflet-tooltip { font-size: .9rem; }
+  /* Names of the standard ports: quiet text with a halo, no box. */
+  .leaflet-tooltip.port-label { background: none; border: 0; box-shadow: none; padding: 0; color: #14212b; font-size: 13px; font-weight: 600;
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+  .leaflet-tooltip.port-label::before { display: none; }
+  .port-pop .leaflet-popup-content { margin: 12px 14px; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .port-pop button.go { margin-top: 8px; min-height: 44px; width: 100%; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { .port-pop button.go { color: #0f171d; } .port-pop .leaflet-popup-content-wrapper, .port-pop .leaflet-popup-tip { background: var(--card); color: var(--ink); } }
+  .map-hint { position: absolute; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: rgba(8, 38, 64, .55);
+    color: #fff; font-size: 1.05rem; font-weight: 600; text-align: center; pointer-events: none; }
+  .map-hint[hidden] { display: none; }
 
   .pick { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .4rem; }
   select, input[type=date], button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; }
@@ -152,6 +162,9 @@
   /* "All of … now" opens on click. */
   #all-sec h2 { margin: 0; }
   button.fold { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 1rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  /* Month table and Table II fold the same way, as rows between hairlines. */
+  .fold-h { margin: 16px 0 0; padding: 12px 0; border-top: 1px solid var(--line); }
+  .fold-h + .fold-body { margin-bottom: 4px; }
   button.fold svg { width: 1.6rem; height: 1.6rem; flex: none; color: var(--accent); transition: transform .2s; }
   button.fold[aria-expanded=true] svg { transform: rotate(180deg); }
   button.fold:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
@@ -211,6 +224,8 @@
     header, #install-tip, .landbar, #map-sec, .controls, #all-sec, #offline, #about, footer > :not(#footer-dmi), body[data-land=is] footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
     body { background: #fff; font-size: 12px; } section { border: 0; padding: 0; background: #fff; } main { padding: 0; }
     th, td { padding: .15rem .4rem; } tr { break-inside: avoid; }
+    .fold-body[hidden] { display: block !important; }
+    .fold-h { border: 0; padding: 0; } button.fold svg { display: none; }
     #footer-dmi a::after { content: " (" attr(href) ")"; }
     .days tr.past { opacity: 1; } .days tr.today, .days tr.today th[scope=row] { background: none; }
   }
@@ -283,7 +298,8 @@
       <div class="chart-wrap"><div class="chart" id="chart"></div></div>
       <p class="src chart-note"><span id="chart-note-text">Sjávarhæð í metrum miðað við 0 íslenskra sjókorta (nálægt meðalstórstraumsfjöru). Tímar eru íslenskur tími (GMT).</span> <span id="chart-note-hint" data-t="chartHint">Færðu músina eða fingurinn yfir línuritið til að lesa hæðina.</span></p>
 
-      <h3 id="m-title">Mánaðartafla</h3>
+      <h3 class="fold-h"><button type="button" class="fold" id="m-toggle" aria-expanded="false" aria-controls="m-body" data-key="month-open"><span id="m-title">Mánaðartafla</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h3>
+      <div id="m-body" class="fold-body" hidden>
       <div class="controls mctl">
         <button type="button" id="m-prev" data-t-aria="prevMonth" aria-label="Fyrri mánuður">‹</button>
         <select id="month" data-t-aria="month" aria-label="Mánuður"></select>
@@ -291,9 +307,12 @@
         <button type="button" id="print" data-t="print">Prenta</button>
       </div>
       <div class="wrap"><table class="days" id="m-table"></table></div>
+      </div>
 
-      <h3 id="t2-title">Úr töflu II</h3>
+      <h3 class="fold-h"><button type="button" class="fold" id="t2-toggle" aria-expanded="false" aria-controls="t2-body" data-key="t2-open"><span id="t2-title">Úr töflu II</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h3>
+      <div id="t2-body" class="fold-body" hidden>
       <div class="wrap"><table class="diff" id="p-diff"></table></div>
+      </div>
     </section>
   </div>
 

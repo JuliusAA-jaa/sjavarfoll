@@ -676,7 +676,9 @@ function showPort(id) {
 
 // ---------- Map ----------
 let map = null, mapAttr = "", markerLayer = null, userMoved = false, fitting = false;
-const markers = {};
+const markers = {}, hits = {};
+// Touch screens: one finger scrolls the page, two fingers move and zoom the map; a tap shows the place first.
+const TOUCH = matchMedia("(pointer: coarse)").matches;
 // Fit the open country, and fit again when the map box changes size (two-column layout, rotated tablet),
 // until the user has moved or zoomed the map themselves.
 function fitMap() {
@@ -687,13 +689,19 @@ function fitMap() {
 }
 function initMap() {
   if (!window.L) { document.getElementById("map").textContent = T.mapFail; return; }
-  map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.25 });
+  map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.25, dragging: !TOUCH });
+  if (TOUCH) twoFingerHint();
   map.setView([64.9, -19], 5);
   map.on("dragstart zoomstart", () => { if (!fitting) userMoved = true; });
   if (window.ResizeObserver) new ResizeObserver(() => { map.invalidateSize({ animate: false }); if (!userMoved) fitMap(); }).observe(map.getContainer());
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 13 }).addTo(map);
   langMap();
   addCoast();
+  // The "Show tides" button in a place's popup (touch screens).
+  map.on("popupopen", e => {
+    const b = e.popup.getElement()?.querySelector("button.go");
+    if (b) b.onclick = () => { map.closePopup(); showPort(b.dataset.id); };
+  });
 }
 // A simple coastline under the map tiles. Online the tiles cover it; offline (tiles missing) it still shows
 // land and sea so the places can be found and tapped. Loaded after the page, and saved for offline by sw.js.
@@ -709,18 +717,42 @@ function addCoast() {
   sc.src = "coast.js"; sc.onload = draw;
   document.body.append(sc);
 }
-// The open country's places on the map.
+// A one-finger swipe on the map scrolls the page; say briefly how to move the map instead.
+function twoFingerHint() {
+  const box = map.getContainer(), hint = el("div", { className: "map-hint", hidden: true });
+  box.append(hint);
+  let timer = 0, start = null;
+  box.addEventListener("touchstart", e => { start = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  box.addEventListener("touchmove", e => {
+    if (e.touches.length !== 1 || start == null || Math.abs(e.touches[0].clientY - start) < 12) return;
+    hint.textContent = T.mapTwoFingers; hint.hidden = false;
+    clearTimeout(timer); timer = setTimeout(() => { hint.hidden = true; }, 1600);
+  }, { passive: true });
+  box.addEventListener("touchstart", e => { if (e.touches.length > 1) hint.hidden = true; }, { passive: true });
+}
+// The open country's places on the map. Each place has a visible dot and a larger invisible hit area on top,
+// so a finger can hit it; the five standard ports in Iceland carry their names.
 function placeMarkers() {
   if (!map) return;
   markerLayer?.remove();
   for (const k in markers) delete markers[k];
+  for (const k in hits) delete hits[k];
   markerLayer = L.layerGroup().addTo(map);
-  for (const p of portsIn(S.country)) {
-    const m = L.circleMarker([p.lat, p.lon], { radius: p.main ? 9 : 6.5, weight: 2, fillOpacity: .9 }).addTo(markerLayer);
-    // On a single-column layout the details are below the map, so scroll to them.
-    m.on("click", () => matchMedia("(min-width: 1150px)").matches ? selectPort(p.id, true) : showPort(p.id));
-    m.bindTooltip("", { direction: "top" });
+  const ports = portsIn(S.country);
+  for (const p of ports) {
+    const m = L.circleMarker([p.lat, p.lon], { radius: p.main ? 9 : 6.5, weight: 2, fillOpacity: .9, interactive: false }).addTo(markerLayer);
+    if (p.main) m.bindTooltip(p.name, { permanent: true, direction: "right", offset: [10, 0], className: "port-label", interactive: false });
     markers[p.id] = m;
+  }
+  for (const p of ports) {
+    const h = L.circleMarker([p.lat, p.lon], { radius: TOUCH ? 16 : 10, stroke: false, fill: true, fillOpacity: 0 }).addTo(markerLayer);
+    if (TOUCH) h.bindPopup("", { closeButton: false, autoPanPaddingTopLeft: [64, 16], autoPanPaddingBottomRight: [16, 32], className: "port-pop" });
+    else {
+      h.bindTooltip("", { direction: "top", offset: [0, -6] });
+      // On a single-column layout the details are below the map, so scroll to them.
+      h.on("click", () => matchMedia("(min-width: 1150px)").matches ? selectPort(p.id, true) : showPort(p.id));
+    }
+    hits[p.id] = h;
   }
   userMoved = false;
   fitMap();
@@ -742,15 +774,20 @@ function updateMarkers() {
     if (!m) continue;
     m.setStyle({ fillColor: st.rising == null ? "#8a969e" : st.rising ? rise : fall, color: p === S.port ? "#111" : "#fff" });
     const nx = [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t)[0];
-    m.setTooltipContent(`<b>${p.name}</b><br>${st.rising == null ? (st.gap ? T.gap : "–") : st.rising ? T.risingLong : T.fallingLong}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
+    const info = `<b>${p.name}</b><br>${st.rising == null ? (st.gap ? T.gap : "–") : st.rising ? T.risingLong : T.fallingLong}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
       (nx ? `<br>${nx.hi ? T.HW : T.LW} ${at(nx.t)}${dayStart(nx.t) !== dayStart(now) ? " (" + (dayStart(nx.t) === dayStart(now) + DAY ? T.tomorrow.toLowerCase() : T.shortDay(nx.t)) + ")" : ""}` : "") +
-      (st.gapAhead && !(st.nextHi && st.nextLo) ? `<br>${st.nextHi ? T.LW : T.HW}: ${T.gapShort.toLowerCase()}` : ""));
+      (st.gapAhead && !(st.nextHi && st.nextLo) ? `<br>${st.nextHi ? T.LW : T.HW}: ${T.gapShort.toLowerCase()}` : "");
+    const h = hits[p.id];
+    if (!h) continue;
+    if (TOUCH) h.setPopupContent(`${info}<br><button type="button" class="go" data-id="${p.id}">${T.showTides}</button>`);
+    else h.setTooltipContent(info);
   }
 }
 function highlightMarker() {
   if (!map || !S.port) return;
   for (const [id, m] of Object.entries(markers)) m.setStyle({ color: id === S.port.id ? "#111" : "#fff", weight: id === S.port.id ? 3 : 2 });
   markers[S.port.id]?.bringToFront();
+  for (const h of Object.values(hits)) h.bringToFront(); // hit areas stay on top of the dots
 }
 
 // ---------- Language ----------
@@ -860,15 +897,15 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
   };
 }
 
-// "All of … now" is folded until clicked; the browser remembers whether it was left open.
-{
-  const btn = document.getElementById("all-toggle"), body = document.getElementById("all-body");
+// "All of … now", the month table and Table II are folded until clicked; the browser remembers which were left open.
+for (const btn of document.querySelectorAll("button.fold")) {
+  const body = document.getElementById(btn.getAttribute("aria-controls")), key = btn.dataset.key || "all-open";
   const show = open => { btn.setAttribute("aria-expanded", open); body.hidden = !open; };
-  try { show(localStorage.getItem("all-open") === "1"); } catch (e) {}
+  try { show(localStorage.getItem(key) === "1"); } catch (e) {}
   btn.onclick = () => {
     const open = btn.getAttribute("aria-expanded") !== "true";
     show(open);
-    try { localStorage.setItem("all-open", open ? "1" : "0"); } catch (e) {}
+    try { localStorage.setItem(key, open ? "1" : "0"); } catch (e) {}
   };
 }
 
