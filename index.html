@@ -47,17 +47,13 @@
          /* faint latitude/longitude lines, like a sea chart */
          background-color: var(--bg); background-size: 56px 56px;
          background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); }
-  header { position: relative; color: #fff; padding: 1rem 1rem 3.6rem;
-           background: radial-gradient(120% 90% at 85% 0%, rgba(255,255,255,.10), transparent 60%), linear-gradient(165deg, #082640 0%, #0b4a73 55%, #0f6b9e 100%); }
-  @media (prefers-color-scheme: dark) { header { background: radial-gradient(120% 90% at 85% 0%, rgba(255,255,255,.06), transparent 60%), linear-gradient(165deg, #04121e 0%, #0a2a42 60%, #0d3a5a 100%); } }
-  header h1 { margin: 0; font: 700 2rem/1.15 var(--serif); letter-spacing: .01em; }
+  header { position: relative; color: #fff; padding: 16px 16px 24px; background: #0a2c48; }
+  @media (prefers-color-scheme: dark) { header { background: #07192a; border-bottom: 1px solid var(--line); } }
+  header h1 { margin: 0; font: 600 2rem/1.15 var(--serif); letter-spacing: .01em; }
   .brand { display: flex; gap: .8rem; align-items: center; }
-  .compass { width: 3.6rem; height: 3.6rem; flex: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+  .compass { width: 3.6rem; height: 3.6rem; flex: none; }
   .bunting { display: block; width: 13.5rem; height: auto; margin: 0 0 .5rem 4.4rem; }
-  .waves { position: absolute; left: 0; bottom: -1px; width: 100%; height: 3rem; display: block; }
-  .waves path { fill: var(--bg); }
-  .waves .back { opacity: .35; }
-  @media (max-width: 600px) { header h1 { font-size: 1.55rem; } .compass { width: 2.8rem; height: 2.8rem; } .bunting { width: 8.5rem; margin-left: 3.6rem; } header { padding-bottom: 3rem; } .waves { height: 2.2rem; } }
+  @media (max-width: 600px) { header h1 { font-size: 1.55rem; } .compass { width: 2.8rem; height: 2.8rem; } .bunting { width: 8.5rem; margin-left: 3.6rem; } header { padding-bottom: 20px; } }
   .head { max-width: 1200px; margin: 0 auto; display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
   .langs { display: flex; gap: .3rem; flex-wrap: wrap; }
   .langs a { color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: .15rem .5rem; font-size: .92rem; font-weight: 600; }
@@ -70,7 +66,7 @@
   .langs a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   header p { margin: .2rem 0 0; opacity: .9; }
   /* Country switch */
-  .install { display: flex; gap: .7rem; align-items: center; margin: 0; padding: .6rem .7rem .6rem .9rem; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--brass); border-radius: 8px; }
+  .install { display: flex; gap: .7rem; align-items: center; margin: 0; padding: .6rem .7rem .6rem .9rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
   .install[hidden] { display: none; }
   .install p { margin: 0; flex: 1; font-size: .95rem; }
   .install .share { width: 1.5rem; height: 1.5rem; flex: none; color: var(--accent); }
@@ -90,10 +86,9 @@
   @media (max-width: 600px) { .lands a { padding: .4rem .55rem; gap: .3rem; font-size: .92rem; } }
   main { max-width: 1200px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
   section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; min-width: 0; }
-  h2 { margin: 0 0 .4rem; font: 700 1.45rem/1.25 var(--serif); }
-  h3 { margin: 1rem 0 .3rem; font: 700 1.2rem/1.3 var(--serif); }
-  section { border-top: 3px solid var(--accent); box-shadow: 0 1px 3px rgba(8, 38, 64, .06); }
-  .card { border-top: 3px solid var(--brass); }
+  h2 { margin: 0 0 8px; font: 600 1.45rem/1.25 var(--serif); }
+  h3 { margin: 16px 0 4px; font: 600 1.2rem/1.3 var(--serif); }
+  section { box-shadow: 0 1px 2px rgba(8, 38, 64, .05); }
   .src, .muted { color: var(--muted); font-size: .92rem; }
   .top { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1150px) { .top { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } #map-sec { position: sticky; top: 1rem; } }
@@ -101,7 +96,7 @@
   /* Sea colour under the tiles: offline, the outline map (coast.js) is drawn on it. */
   #map { background: #aad3df; height: 520px; border-radius: 8px; border: 1px solid var(--line); }
   @media (max-width: 600px) { #map { height: 340px; } }
-  .legend { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-top: .5rem; font-size: .92rem; color: var(--muted); }
+  .legend { display: flex; gap: 4px 20px; flex-wrap: wrap; margin-top: 8px; font-size: .92rem; color: var(--muted); }
   .legend :is(.r, .f)::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .35em; vertical-align: -.05em; }
   .legend .r::before { background: var(--rise); } .legend .f::before { background: var(--fall); }
   .leaflet-tooltip { font-size: .9rem; }
@@ -117,8 +112,8 @@
   .now-line b.r { color: var(--rise); } .now-line b.f { color: var(--fall); }
   .cards { display: flex; gap: .8rem; flex-wrap: wrap; }
   .card { flex: 1 1 11rem; border: 1px solid var(--line); border-radius: 10px; padding: .6rem .9rem; }
-  .card .k { color: var(--muted); font-weight: 600; font-size: .95rem; }
-  .card .t { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .card .k { color: var(--muted); font-size: .95rem; }
+  .card .t { font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .card .d { color: var(--muted); font-size: .95rem; }
 
   .controls { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 1rem 0 .4rem; }
@@ -164,7 +159,7 @@
   #all th[scope=row] { font-weight: 400; color: var(--ink); font-size: 1rem; }
   #all a { color: inherit; text-decoration: none; }
   #all a:hover, #all a:focus-visible { text-decoration: underline; }
-  .days .hi { font-weight: 700; }
+  .days .hi { font-weight: 600; }
   .days tr.today { background: var(--area); }
   .days tr.past { opacity: .55; }
   .wrap { overflow-x: auto; position: relative; }
@@ -175,7 +170,7 @@
   .days thead th:first-child { position: sticky; left: 0; background: var(--card); }
   #all tbody tr { cursor: pointer; }
   #all tbody tr:hover, #all tbody tr.sel { background: var(--area); }
-  #all .grp td { font-weight: 700; background: var(--bg); cursor: default; }
+  #all .grp td { font-weight: 600; background: var(--bg); cursor: default; }
   #all td { white-space: nowrap; }
   #all .grp td { white-space: normal; }
   @media (max-width: 600px) { #all { font-size: .9rem; } #all th, #all td { padding: .3rem .3rem; } section { padding: .8rem; } main { padding: .6rem; } }
@@ -202,12 +197,14 @@
   .donate a { font-weight: 600; }
   /* Donation: a box with a clear Ko-fi button. */
   .donate.box { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 0 1rem; padding: .9rem 1.1rem;
-                background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--brass); border-radius: 10px; font-size: 1.05rem; }
-  a.kofi { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem 1.1rem; border-radius: 999px; background: var(--brass);
-           color: #14212b !important; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(8, 38, 64, .25); }
-  a.kofi:hover { filter: brightness(1.08); text-decoration: none; }
+                background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 1.05rem; }
+  a.kofi { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; background: var(--brass);
+           color: #14212b !important; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color .15s ease-out; }
+  a.kofi:hover { background: #d6b13a; text-decoration: none; }
+  .ic { width: 18px; height: 18px; flex: none; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .contact { display: flex; align-items: center; gap: 8px; }
+  .contact .ic { color: var(--muted); }
   a.kofi:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  #about a.kofi { margin: .3rem 0; }
   #p-title:focus { outline: none; }
   @media print {
     :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --rise: #000; --fall: #000; --area: #fff; }
@@ -243,10 +240,6 @@
     </div>
     <nav class="langs" id="langs" aria-label="Tungumál / Language"></nav>
   </div>
-  <svg class="waves" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
-    <path class="back" d="M0 26C240 2 480 50 720 26S1200 2 1440 26V60H0Z"/>
-    <path d="M0 40C180 22 360 56 540 40S900 22 1080 40S1300 54 1440 36V60H0Z"/>
-  </svg>
 </header>
 <main>
   <div class="install" id="install-tip" hidden>
@@ -328,7 +321,7 @@
 </main>
 <footer>
   <p class="donate box" data-t-html="donate"></p>
-  <p class="donate" data-t-html="contact"></p>
+  <p class="donate contact" data-t-html="contact"></p>
   <p data-t-html="footer">Heimild fyrir Ísland: Landhelgisgæsla Íslands, Sjómælinga- og siglingaöryggisdeild. Kort: © <a href="https://www.openstreetmap.org/copyright">þátttakendur í OpenStreetMap</a>.</p>
   <p id="footer-dmi"></p>
 </footer>

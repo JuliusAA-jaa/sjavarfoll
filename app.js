@@ -330,7 +330,7 @@ function applyCountry() {
   document.getElementById("all-title").textContent = T.allTitles[c];
   document.getElementById("legend-main").hidden = c !== "is";
   const about = c === "is" ? T.about(listYears(YEARS)) : T.aboutDmi(c, listYears(DMI.years), T.fullDate(Date.parse(DMI.fetched)));
-  document.getElementById("about-text").innerHTML = about + `<p>${T.donate}<br>${T.contact}</p>`; // trusted texts from i18n.js
+  document.getElementById("about-text").innerHTML = about; // trusted text from i18n.js (donation and contact are in the footer)
   document.querySelector('link[rel=canonical]').href = canonical();
   // Language versions of this country's page.
   const base = "https://sjavarfoll.jaa.is/" + (c === "is" ? "" : "?land=" + c);
