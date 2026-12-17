@@ -229,7 +229,8 @@ function stateAt(p, t, u = curveTime(p, t)) {
 }
 
 // ---------- State ----------
-const S = { country: null, port: null, start: 0, days: 2, month: null, followToday: true, followMonth: true };
+const PHONE = matchMedia("(max-width: 600px)").matches;
+const S = { country: null, port: null, start: 0, days: PHONE ? 1 : 2, month: null, followToday: true, followMonth: true };
 const byId = Object.fromEntries(PORTS.map(p => [p.id, p]));
 const isPort = id => typeof id === "string" && Object.hasOwn(byId, id);
 const YEARS = [...new Set(Object.values(LHG.tables).flatMap(m => Object.keys(m).map(k => k.slice(0, 4))))].sort();
@@ -261,8 +262,24 @@ function fillPortPicker() {
     sel.append(g);
   }
   if (S.port) sel.value = S.port.id;
+  // Search: every place of the open country, typed or picked from the browser's suggestions.
+  findList.textContent = "";
+  for (const p of portsIn(S.country)) findList.append(el("option", { value: p.name }));
 }
 sel.addEventListener("change", () => selectPort(sel.value, true));
+const find = document.getElementById("find"), findList = document.getElementById("find-list");
+const fold = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/þ/g, "th").replace(/ð/g, "d");
+find.addEventListener("input", () => {
+  const q = fold(find.value.trim());
+  if (!q) return;
+  const ps = portsIn(S.country), p = ps.find(p => fold(p.name) === q) || (q.length >= 3 && ps.filter(p => fold(p.name).startsWith(q)).length === 1 ? ps.find(p => fold(p.name).startsWith(q)) : null);
+  if (p) { find.value = ""; find.blur(); selectPort(p.id, true); }
+});
+find.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const q = fold(find.value.trim()), p = q && portsIn(S.country).find(p => fold(p.name).includes(q));
+  if (p) { find.value = ""; find.blur(); selectPort(p.id, true); }
+});
 
 function selectPort(id, fromUser) {
   const p = isPort(id) ? byId[id] : byId[COUNTRIES[S.country || "is"].home];
@@ -278,6 +295,7 @@ function selectPort(id, fromUser) {
   for (const a of langNav.children) a.href = langHref(a.lang); // keep the place when a link opens in a new tab
   renderDetail();
   highlightMarker();
+  renderFavs();
   for (const tr of document.querySelectorAll("#all tbody tr[data-id]")) tr.classList.toggle("sel", tr.dataset.id === p.id);
 }
 
@@ -303,7 +321,15 @@ async function setCountry(c, portId, fromUser) {
     try { await loadScript(`dmi-${c}.js`); } catch (e) { ok = false; }
     if (req !== countryReq) return; // the user picked something else meanwhile
     pendingCountry = null;
-    if (!ok || !window.DMI_TIDES?.[c]) { landStatus.textContent = T.loadFail; return; }
+    if (!ok || !window.DMI_TIDES?.[c]) {
+      // Say why when we know (no connection), and offer to try again.
+      landStatus.textContent = navigator.onLine === false ? T.loadFailOffline(T.countries[c]) : T.loadFail;
+      const again = el("button", { type: "button", textContent: T.retry });
+      again.onclick = () => setCountry(c, portId, fromUser);
+      landStatus.append(again);
+      return;
+    }
+    savedStatus();
     landStatus.textContent = "";
   } else pendingCountry = null;
   S.country = c; DEC = COUNTRIES[c].dec;
@@ -328,7 +354,6 @@ function applyCountry() {
   document.getElementById("subtitle").textContent = T.subtitle(n, c);
   document.querySelector('meta[name=description]').content = T.description(n, c);
   document.getElementById("all-title").textContent = T.allTitles[c];
-  document.getElementById("legend-main").hidden = c !== "is";
   const about = c === "is" ? T.about(listYears(YEARS)) : T.aboutDmi(c, listYears(DMI.years), T.fullDate(Date.parse(DMI.fetched)));
   document.getElementById("about-text").innerHTML = about; // trusted text from i18n.js (donation and contact are in the footer)
   document.querySelector('link[rel=canonical]').href = canonical();
@@ -382,7 +407,7 @@ function renderDetail(keepChart = false) {
     cards.append(el("div", { className: "card" },
       el("div", { className: "k", textContent: e.hi ? T.nextHigh : T.nextLow }),
       el("div", { className: "t", textContent: at(e.t) }),
-      el("div", { className: "d", textContent: relDay(e.t, now) + (e.h != null ? " · " + num(e.h) + " m" : "") })));
+      el("div", { className: "d" }, el("b", { textContent: relDay(e.t, now) }), e.h != null ? " · " + num(e.h) + " m" : "")));
   }
   if (st.gapAhead) for (const hi of [true, false]) if (!(hi ? st.nextHi : st.nextLo)) {
     cards.append(el("div", { className: "card" },
@@ -448,7 +473,9 @@ function drawChart(p, t0, t1, days) {
   const inside = ev.filter(e => e.t >= t0 && e.t < t1);
   if (!inside.length) { box.append(el("p", { textContent: T.noTables })); return; }
 
-  const W = 780, H = 310, L = 52, R = 14, TOP = 46, B = 36, pw = W - L - R, ph = H - TOP - B;
+  // Draw at the box's own width on narrow screens, so the text keeps its size instead of shrinking.
+  const bw = box.clientWidth || 780, W = bw < 600 ? Math.max(300, Math.round(bw)) : 780;
+  const H = W < 600 ? 280 : 310, L = 46, R = 12, TOP = 46, B = 36, pw = W - L - R, ph = H - TOP - B;
   const timeOnly = p.timeOnly;
   // Height scale from the curve's turning points in view (DMI's small ones included).
   const hs = timeOnly ? [0, 1] : curve.filter(e => e.t >= t0 - 8 * HOUR && e.t <= t1 + 8 * HOUR).map(e => e.h);
@@ -466,11 +493,12 @@ function drawChart(p, t0, t1, days) {
     svg.append(sv("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" }),
                sv("text", { x: L - 8, y: y(v) + 4, class: "axis", "text-anchor": "end" }, num(v, u < 0.5 ? (u < 0.25 ? 1 : 2) : 1) + " m"));
   }
-  const hourStep = days <= 2 ? 6 : days === 3 ? 12 : 0;
+  const hourStep = days === 1 || (days === 2 && W >= 600) ? 6 : days <= 3 ? 12 : 0;
+  const narrow = W < 600 && days > 1; // two or more days on a phone: shorter labels
   for (let d = 0; d < days; d++) {
     const t = t0 + d * DAY;
     if (d) svg.append(sv("line", { x1: x(t), x2: x(t), y1: TOP - 28, y2: TOP + ph, class: "dayline" }));
-    svg.append(sv("text", { x: x(t) + 6, y: TOP - 16, class: "dayname" }, days <= 2 ? longDay(t) : T.shortDay(t)));
+    svg.append(sv("text", { x: x(t) + 6, y: TOP - 16, class: "dayname" }, days <= 2 && !narrow ? longDay(t) : T.shortDay(t)));
   }
   if (hourStep) for (let t = t0; t <= t1; t += hourStep * HOUR) {
     svg.append(sv("text", { x: x(t), y: TOP + ph + 22, class: "axis", "text-anchor": t === t0 ? "start" : t === t1 ? "end" : "middle" },
@@ -502,7 +530,7 @@ function drawChart(p, t0, t1, days) {
     // Put the label at the bottom when a high-water label is close by at the top.
     // First height where the label's box does not hit a high/low water label (time + height, about ±28 px wide).
     const w = T.now.length * 8.5, [a, b] = right ? [nx - 8 - w, nx - 8] : [nx + 8, nx + 8 + w];
-    const boxes = days > 3 ? [] : inside.map(e => {
+    const boxes = days > 3 || (narrow && days > 2) ? [] : inside.map(e => {
       const cx = x(e.t), cy = timeOnly ? y(e.hi ? 0.8 : 0.2) : y(e.h), ty = e.hi ? cy - 24 : cy + 22;
       return [cx - 28, cx + 28, ty - 14, ty + 19];
     });
@@ -514,7 +542,7 @@ function drawChart(p, t0, t1, days) {
   for (const e of inside) {
     const cx = x(e.t), cy = timeOnly ? y(e.hi ? 0.8 : 0.2) : y(e.h);
     svg.append(sv("circle", { cx, cy, r: days > 3 ? 4 : 5, class: "dot" + (e.t < now ? " past" : "") }));
-    if (days > 3) continue;
+    if (days > 3 || (narrow && days > 2)) continue;
     const anchor = cx < L + 40 ? "start" : cx > W - R - 40 ? "end" : "middle";
     const ty = e.hi ? cy - 24 : cy + 22;
     svg.append(sv("text", { x: cx, y: ty, class: "lbl", "text-anchor": anchor }, hm(e.t)));
@@ -582,8 +610,7 @@ function renderMonth() {
   const perDay = {};
   for (const e of ev) { const d = dayStart(e.t); perDay[d] = (perDay[d] || 0) + 1; }
   const maxPerDay = Math.max(4, ...Object.values(perDay));
-  tbl.append(el("thead", {}, el("tr", {}, el("th", { textContent: T.dayCol }),
-    ...Array.from({ length: maxPerDay }, () => el("th", { textContent: T.evCol })))));
+  tbl.append(el("thead", {}, el("tr", {}, el("th", { textContent: T.dayCol }), el("th", { colSpan: maxPerDay, textContent: T.evHead }))));
   const body = el("tbody");
   const today = dayStart(nowAt(p));
   for (let t = m0; t < m1; t += DAY) {
@@ -688,7 +715,7 @@ function fitMap() {
   fitting = false;
 }
 function initMap() {
-  if (!window.L) { document.getElementById("map").textContent = T.mapFail; return; }
+  if (!window.L) { document.getElementById("map").textContent = T.mapFail + " " + T.useList; return; }
   map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.25, dragging: !TOUCH });
   if (TOUCH) twoFingerHint();
   map.setView([64.9, -19], 5);
@@ -697,11 +724,27 @@ function initMap() {
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 13 }).addTo(map);
   langMap();
   addCoast();
-  // The "Show tides" button in a place's popup (touch screens).
-  map.on("popupopen", e => {
-    const b = e.popup.getElement()?.querySelector("button.go");
-    if (b) b.onclick = () => { map.closePopup(); showPort(b.dataset.id); };
+  // Touch: a tap opens the nearest place, or lists the places when several are close together.
+  if (TOUCH) map.on("click", e => {
+    const near = portsIn(S.country).map(p => [p, map.latLngToContainerPoint([p.lat, p.lon]).distanceTo(e.containerPoint)])
+      .filter(([, d]) => d <= 26).sort((a, b) => a[1] - b[1]).map(([p]) => p);
+    if (near.length) placePopup(near);
   });
+  // The buttons in a place's popup.
+  map.on("popupopen", e => {
+    for (const b of e.popup.getElement()?.querySelectorAll("button.go") || []) b.onclick = ev => {
+      L.DomEvent.stop(ev);
+      if (b.classList.contains("pick-one")) return setTimeout(() => placePopup([byId[b.dataset.id]]));
+      map.closePopup(); showPort(b.dataset.id);
+    };
+  });
+}
+// One place: its state and a "Show tides" button. Several close together: a button for each.
+function placePopup(ps) {
+  const html = ps.length === 1 ? placeInfo(ps[0]) + `<br><button type="button" class="go" data-id="${ps[0].id}">${T.showTides}</button>`
+    : ps.slice(0, 5).map(p => `<button type="button" class="go pick-one" data-id="${p.id}">${p.name}</button>`).join("");
+  L.popup({ closeButton: false, autoPanPaddingTopLeft: [64, 16], autoPanPaddingBottomRight: [16, 32], className: "port-pop" })
+    .setLatLng([ps[0].lat, ps[0].lon]).setContent(html).openOn(map);
 }
 // A simple coastline under the map tiles. Online the tiles cover it; offline (tiles missing) it still shows
 // land and sea so the places can be found and tapped. Loaded after the page, and saved for offline by sw.js.
@@ -721,15 +764,23 @@ function addCoast() {
 function twoFingerHint() {
   const box = map.getContainer(), hint = el("div", { className: "map-hint", hidden: true });
   box.append(hint);
-  let timer = 0, start = null;
-  box.addEventListener("touchstart", e => { start = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  // Only a mostly sideways one-finger swipe (an attempt to move the map) shows it, and at most twice a visit;
+  // an up or down swipe just scrolls the page as people expect.
+  let timer = 0, start = null, shown = 0;
+  box.addEventListener("touchstart", e => { start = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
   box.addEventListener("touchmove", e => {
-    if (e.touches.length !== 1 || start == null || Math.abs(e.touches[0].clientY - start) < 12) return;
+    if (e.touches.length !== 1 || start == null || shown >= 2) return;
+    const dx = Math.abs(e.touches[0].clientX - start[0]), dy = Math.abs(e.touches[0].clientY - start[1]);
+    if (dx < 24 || dx < dy * 1.5) return;
+    start = null; shown++;
     hint.textContent = T.mapTwoFingers; hint.hidden = false;
     clearTimeout(timer); timer = setTimeout(() => { hint.hidden = true; }, 1600);
   }, { passive: true });
   box.addEventListener("touchstart", e => { if (e.touches.length > 1) hint.hidden = true; }, { passive: true });
 }
+// Names on the map: Iceland's five standard ports and the main towns elsewhere, on the side with room.
+const LABELS = { reykjavik: "left", isafjordur: "right", siglufjordur: "right", djupivogur: "left", thorlakshofn: "right",
+  torshavn: "right", klaksvik: "right", nuuk: "right", sisimiut: "right", ilulissat: "right", qaqortoq: "right", tasiilaq: "right", upernavik: "right" };
 // The open country's places on the map. Each place has a visible dot and a larger invisible hit area on top,
 // so a finger can hit it; the five standard ports in Iceland carry their names.
 function placeMarkers() {
@@ -741,17 +792,15 @@ function placeMarkers() {
   const ports = portsIn(S.country);
   for (const p of ports) {
     const m = L.circleMarker([p.lat, p.lon], { radius: p.main ? 9 : 6.5, weight: 2, fillOpacity: .9, interactive: false }).addTo(markerLayer);
-    if (p.main) m.bindTooltip(p.name, { permanent: true, direction: "right", offset: [10, 0], className: "port-label", interactive: false });
+    if (LABELS[p.id]) m.bindTooltip(p.name.replace(/ \(.*\)$/, ""), { permanent: true, direction: LABELS[p.id], offset: [LABELS[p.id] === "left" ? -10 : 10, 0], className: "port-label", interactive: false });
     markers[p.id] = m;
   }
-  for (const p of ports) {
-    const h = L.circleMarker([p.lat, p.lon], { radius: TOUCH ? 16 : 10, stroke: false, fill: true, fillOpacity: 0 }).addTo(markerLayer);
-    if (TOUCH) h.bindPopup("", { closeButton: false, autoPanPaddingTopLeft: [64, 16], autoPanPaddingBottomRight: [16, 32], className: "port-pop" });
-    else {
-      h.bindTooltip("", { direction: "top", offset: [0, -6] });
-      // On a single-column layout the details are below the map, so scroll to them.
-      h.on("click", () => matchMedia("(min-width: 1150px)").matches ? selectPort(p.id, true) : showPort(p.id));
-    }
+  // Mouse: an invisible hit area on each dot with a tooltip. Touch uses the map's own tap (initMap).
+  if (!TOUCH) for (const p of ports) {
+    const h = L.circleMarker([p.lat, p.lon], { radius: 10, stroke: false, fill: true, fillOpacity: 0 }).addTo(markerLayer);
+    h.bindTooltip("", { direction: "top", offset: [0, -6] });
+    // On a single-column layout the details are below the map, so scroll to them.
+    h.on("click", () => matchMedia("(min-width: 1150px)").matches ? selectPort(p.id, true) : showPort(p.id));
     hits[p.id] = h;
   }
   userMoved = false;
@@ -770,18 +819,19 @@ function updateMarkers() {
   const css = getComputedStyle(document.documentElement);
   const rise = css.getPropertyValue("--rise").trim(), fall = css.getPropertyValue("--fall").trim();
   for (const p of portsIn(S.country)) {
-    const now = nowAt(p), st = stateNow(p), m = markers[p.id];
+    const st = stateNow(p), m = markers[p.id];
     if (!m) continue;
     m.setStyle({ fillColor: st.rising == null ? "#8a969e" : st.rising ? rise : fall, color: p === S.port ? "#111" : "#fff" });
-    const nx = [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t)[0];
-    const info = `<b>${p.name}</b><br>${st.rising == null ? (st.gap ? T.gap : "–") : st.rising ? T.risingLong : T.fallingLong}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
-      (nx ? `<br>${nx.hi ? T.HW : T.LW} ${at(nx.t)}${dayStart(nx.t) !== dayStart(now) ? " (" + (dayStart(nx.t) === dayStart(now) + DAY ? T.tomorrow.toLowerCase() : T.shortDay(nx.t)) + ")" : ""}` : "") +
-      (st.gapAhead && !(st.nextHi && st.nextLo) ? `<br>${st.nextHi ? T.LW : T.HW}: ${T.gapShort.toLowerCase()}` : "");
-    const h = hits[p.id];
-    if (!h) continue;
-    if (TOUCH) h.setPopupContent(`${info}<br><button type="button" class="go" data-id="${p.id}">${T.showTides}</button>`);
-    else h.setTooltipContent(info);
+    hits[p.id]?.setTooltipContent(placeInfo(p));
   }
+}
+// A place's name, state now and both next tides, for the map's tooltip and popup.
+function placeInfo(p) {
+  const now = nowAt(p), st = stateNow(p);
+  const when = t => dayStart(t) === dayStart(now) ? "" : " (" + (dayStart(t) === dayStart(now) + DAY ? T.tomorrow.toLowerCase() : T.shortDay(t)) + ")";
+  return `<b>${p.name}</b><br>${st.rising == null ? (st.gap ? T.gap : "–") : st.rising ? T.risingLong : T.fallingLong}${st.level != null ? ", " + num(st.level) + " m" : ""}` +
+    [st.nextHi, st.nextLo].filter(Boolean).sort((a, b) => a.t - b.t).map(e => `<br>${e.hi ? T.HW : T.LW} ${at(e.t)}${when(e.t)}`).join("") +
+    (st.gapAhead && !(st.nextHi && st.nextLo) ? `<br>${st.nextHi ? T.LW : T.HW}: ${T.gapShort.toLowerCase()}` : "");
 }
 function highlightMarker() {
   if (!map || !S.port) return;
@@ -791,7 +841,10 @@ function highlightMarker() {
 }
 
 // ---------- Language ----------
-const langNav = document.getElementById("langs");
+const langNav = document.getElementById("langs"), langMenu = document.getElementById("langmenu");
+// The language menu closes on a click outside it or on Escape.
+document.addEventListener("click", e => { if (langMenu.open && !langMenu.contains(e.target)) langMenu.open = false; });
+langMenu.addEventListener("keydown", e => { if (e.key === "Escape" && langMenu.open) { langMenu.open = false; langMenu.querySelector("summary").focus(); } });
 // Flags as small inline SVGs (flag emoji show as plain letters on Windows). English uses the UK flag.
 const nordic = (w, h, bg, cross, inner, x) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect width="${w}" height="${h}" fill="${bg}"/>` +
   `<path d="M${x + 2} 0v${h}M0 ${h / 2}h${w}" stroke="${cross}" stroke-width="4"/><path d="M${x + 2} 0v${h}M0 ${h / 2}h${w}" stroke="${inner}" stroke-width="2"/></svg>`;
@@ -814,10 +867,9 @@ function buildNavs() {
   // Languages
   langNav.textContent = "";
   for (const [code, label] of LANGS) {
-    const a = el("a", { href: langHref(code), title: label, lang: code },
-      el("span", { className: "flag", innerHTML: FLAGS[code] }), code === "nb" ? "NO" : code.toUpperCase()); // trusted static SVG
+    const a = el("a", { href: langHref(code), lang: code }, el("span", { className: "flag", innerHTML: FLAGS[code] }), label); // trusted static SVG
     a.setAttribute("aria-current", String(code === LANG));
-    a.onclick = ev => { if (!plainClick(ev)) return; ev.preventDefault(); setLang(code, true); };
+    a.onclick = ev => { if (!plainClick(ev)) return; ev.preventDefault(); langMenu.open = false; setLang(code, true); langMenu.querySelector("summary").focus(); };
     langNav.append(a);
   }
   // Countries
@@ -848,10 +900,13 @@ function setLang(code, fromUser) {
     try { localStorage.setItem("lang", code); } catch (e) {}
     const u = new URL(location.href); u.searchParams.set("lang", code); history.replaceState(null, "", u);
   }
-  const hadFocus = langNav.contains(document.activeElement);
   buildNavs();
-  if (hadFocus) langNav.querySelector(`a[lang="${code}"]`)?.focus();
   langNav.setAttribute("aria-label", T.language);
+  // The menu button: the current language's flag and code.
+  const now = document.getElementById("lang-now");
+  now.innerHTML = `<span class="flag">${FLAGS[code]}</span>${code === "nb" ? "NO" : code.toUpperCase()}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`; // trusted static SVG
+  now.setAttribute("aria-label", T.language + ": " + LANGS.find(l => l[0] === code)[1]);
+  for (const n of document.querySelectorAll("[data-t-ph]")) n.placeholder = T[n.dataset.tPh];
   for (const n of document.querySelectorAll("[data-t]")) n.textContent = T[n.dataset.t];
   for (const n of document.querySelectorAll("[data-t-html]")) n.innerHTML = T[n.dataset.tHtml]; // trusted texts from i18n.js
   for (const n of document.querySelectorAll("[data-t-aria]")) n.setAttribute("aria-label", T[n.dataset.tAria]);
@@ -861,7 +916,8 @@ function setLang(code, fromUser) {
   head.textContent = ""; head.append(...T.allCols.map(c => el("th", { textContent: c })));
   applyCountry();
   fillPortPicker(); fillMonthPicker(); langMap();
-  if (S.port) { renderDetail(); renderAll(); updateMarkers(); highlightMarker(); }
+  if (S.port) { renderDetail(); renderAll(); updateMarkers(); highlightMarker(); renderFavs(); }
+  savedStatus();
 }
 
 // ---------- Offline and home screen ----------
@@ -915,6 +971,58 @@ for (const btn of document.querySelectorAll("button.fold")) {
   };
 }
 
+// ---------- My places ----------
+// Places the user starred, kept in this browser only, shown as quick buttons with the next high water.
+const favBtn = document.getElementById("fav"), favNav = document.getElementById("favs");
+const getFavs = () => { try { const f = JSON.parse(localStorage.getItem("favs") || "[]"); return Array.isArray(f) ? f.filter(isPort) : []; } catch (e) { return []; } };
+const setFavs = f => { try { localStorage.setItem("favs", JSON.stringify(f)); } catch (e) {} };
+favBtn.onclick = () => {
+  if (!S.port) return;
+  const f = getFavs(), i = f.indexOf(S.port.id);
+  if (i >= 0) f.splice(i, 1); else f.push(S.port.id);
+  setFavs(f); renderFavs();
+};
+function renderFavs() {
+  const f = getFavs();
+  favBtn.setAttribute("aria-pressed", String(!!S.port && f.includes(S.port.id)));
+  favNav.textContent = "";
+  favNav.hidden = !f.length;
+  for (const id of f) {
+    const p = byId[id], st = stateNow(p), now = nowAt(p), e = st.nextHi;
+    const b = el("button", { type: "button" }, p.name,
+      el("span", { textContent: e ? T.hw + " " + hm(e.t) + (dayStart(e.t) === dayStart(now) ? "" : " " + T.shortDay(e.t)) : "–" }));
+    b.setAttribute("aria-current", String(p === S.port));
+    b.onclick = () => showPort(id);
+    favNav.append(b);
+  }
+}
+
+// ---------- Saved for offline ----------
+// Which countries' tables are in the site's offline store (sw.js), so a sailor knows before leaving harbour.
+async function savedStatus() {
+  const out = document.getElementById("saved");
+  if (!("caches" in window) || !navigator.serviceWorker?.controller) { out.textContent = ""; return; }
+  try {
+    const has = async f => !!(await caches.match(new URL(f, location.href).href));
+    const files = { is: "data.js", fo: "dmi-fo.js", gl: "dmi-gl.js" };
+    const ok = [], missing = [];
+    for (const c of Object.keys(COUNTRIES)) (await has(files[c]) ? ok : missing).push(T.countries[c]);
+    out.textContent = !ok.length ? T.savedNone : T.savedYes(listYears(ok)) + missing.map(n => " " + T.savedNot(n)).join("");
+  } catch (e) { out.textContent = ""; }
+}
+navigator.serviceWorker?.addEventListener("controllerchange", () => setTimeout(savedStatus, 1500));
+window.addEventListener("load", () => setTimeout(savedStatus, 2500));
+
+// The chart is drawn for the width of its box: draw it again when that changes (phone turned sideways).
+{
+  let w = 0, t = 0;
+  new ResizeObserver(([e]) => {
+    const nw = Math.round(e.contentRect.width);
+    if (!S.port || Math.abs(nw - w) < 8) return;
+    w = nw; clearTimeout(t); t = setTimeout(() => renderRange(chartHover), 120);
+  }).observe(document.getElementById("chart"));
+}
+
 // ---------- Start ----------
 document.getElementById("print").onclick = () => window.print();
 setLang(pickLang(), false);
@@ -936,6 +1044,6 @@ setInterval(() => {
   if (!S.port) return;
   if (S.followToday) S.start = clampStart(dayStart(nowAt(S.port)));
   if (S.followMonth) S.month = thisMonth();
-  renderAll(); updateMarkers(); highlightMarker();
+  renderAll(); updateMarkers(); highlightMarker(); renderFavs();
   renderDetail(chartHover);
 }, 60000);

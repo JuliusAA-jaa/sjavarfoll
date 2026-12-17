@@ -49,45 +49,60 @@
          background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); }
   header { position: relative; color: #fff; padding: 16px 16px 24px; background: #0a2c48; }
   @media (prefers-color-scheme: dark) { header { background: #07192a; border-bottom: 1px solid var(--line); } }
-  header h1 { margin: 0; font: 600 2rem/1.15 var(--serif); letter-spacing: .01em; }
+  header h1 { margin: 0; font: 600 2.125rem/1.15 var(--serif); letter-spacing: .01em; text-wrap: balance; }
   .brand { display: flex; gap: .8rem; align-items: center; }
   .compass { width: 3.6rem; height: 3.6rem; flex: none; }
   .bunting { display: block; width: 13.5rem; height: auto; margin: 0 0 .5rem 4.4rem; }
-  @media (max-width: 600px) { header h1 { font-size: 1.55rem; } .compass { width: 2.8rem; height: 2.8rem; } .bunting { width: 8.5rem; margin-left: 3.6rem; } header { padding-bottom: 20px; } }
-  .head { max-width: 1200px; margin: 0 auto; display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
-  .langs { display: flex; gap: .3rem; flex-wrap: wrap; }
-  .langs a { color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: .15rem .5rem; font-size: .92rem; font-weight: 600; }
-  .langs a { display: inline-flex; align-items: center; gap: .35rem; }
-  .langs .flag svg { display: block; width: 1.35em; height: .95em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
-  .langs a:hover { background: rgba(255,255,255,.15); }
-  @media (max-width: 600px) { .langs { gap: .25rem; } .langs a { padding: .15rem .32rem; gap: .25rem; font-size: .82rem; } .langs .flag svg { width: 1.2em; height: .85em; } }
-  .langs a[aria-current=true] { background: #fff; color: var(--accent); }
-  @media (prefers-color-scheme: dark) { .langs a[aria-current=true] { color: #123247; } }
-  .langs a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  /* Phones: a shorter header, so the map and the answer come sooner. */
+  @media (max-width: 600px) { header h1 { font-size: 1.6rem; } .compass { width: 2.8rem; height: 2.8rem; } .bunting { width: 8.5rem; margin-left: 3.6rem; } header { padding: 12px 12px 16px; } #subtitle { display: none; } }
+  .head { max-width: 1200px; margin: 0 auto; display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; }
+  .head > div:first-child { flex: 1 1 auto; min-width: 0; }
+  /* Language: one menu showing the current flag and code. */
+  .langmenu { position: relative; flex: none; }
+  .langmenu summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; list-style: none; cursor: pointer;
+    color: #fff; font-size: .95rem; font-weight: 600; border: 1px solid rgba(255,255,255,.45); border-radius: 8px; }
+  .langmenu summary::-webkit-details-marker { display: none; }
+  .langmenu summary:hover { background: rgba(255,255,255,.12); }
+  .langmenu summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .langmenu summary .chev { width: 16px; height: 16px; transition: transform .2s; }
+  .langmenu[open] summary .chev { transform: rotate(180deg); }
+  .flag svg { display: block; width: 1.4em; height: 1em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+  .langs { position: absolute; right: 0; top: calc(100% + 6px); z-index: 1100; display: grid; min-width: 12rem; padding: 4px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(8, 38, 64, .18); }
+  .langs a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+  .langs a:hover { background: var(--area); }
+  .langs a[aria-current=true] { font-weight: 600; color: var(--accent); }
+  .langs a:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
   header p { margin: .2rem 0 0; opacity: .9; }
   /* Country switch */
   .install { display: flex; gap: .7rem; align-items: center; margin: 0; padding: .6rem .7rem .6rem .9rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
   .install[hidden] { display: none; }
   .install p { margin: 0; flex: 1; font-size: .95rem; }
   .install .share { width: 1.5rem; height: 1.5rem; flex: none; color: var(--accent); }
-  .install button { flex: none; width: 2.2rem; height: 2.2rem; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+  .install button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
   .install button:hover { background: var(--area); }
   .landbar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
   .lands { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); box-shadow: 0 1px 3px rgba(8, 38, 64, .06); }
-  .lands a { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .9rem; color: var(--ink); text-decoration: none; font-weight: 600; border-right: 1px solid var(--line); }
+  .lands a { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0 .9rem; color: var(--ink); text-decoration: none; font-weight: 600; border-right: 1px solid var(--line); }
   .lands a:last-child { border-right: 0; }
   .lands a:hover { background: var(--area); }
   .lands a[aria-current=true] { background: var(--accent); color: #fff; }
   @media (prefers-color-scheme: dark) { .lands a[aria-current=true] { color: #0f171d; } }
   .lands a:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
   .lands a[aria-current=true]:focus-visible { outline-color: var(--card); }
-  .lands .flag svg { display: block; width: 1.4em; height: 1em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+  /* My places: quick buttons with the next high water. */
+  .favs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .favs[hidden] { display: none; }
+  .favs button { min-height: 44px; display: inline-flex; align-items: baseline; gap: 8px; font-weight: 600; }
+  .favs button span { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .favs button[aria-current=true] { border-color: var(--accent); }
   #land-status { margin: 0; }
-  @media (max-width: 600px) { .lands a { padding: .4rem .55rem; gap: .3rem; font-size: .92rem; } }
+  @media (max-width: 600px) { .lands a { padding: 0 .55rem; gap: .3rem; font-size: .92rem; } }
   main { max-width: 1200px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
   section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; min-width: 0; }
-  h2 { margin: 0 0 8px; font: 600 1.45rem/1.25 var(--serif); }
-  h3 { margin: 16px 0 4px; font: 600 1.2rem/1.3 var(--serif); }
+  h2 { margin: 0 0 8px; font: 600 1.6rem/1.25 var(--serif); text-wrap: balance; }
+  h3 { margin: 16px 0 4px; font: 600 1.25rem/1.3 var(--serif); }
+  p, li { text-wrap: pretty; }
   section { box-shadow: 0 1px 2px rgba(8, 38, 64, .05); }
   .src, .muted { color: var(--muted); font-size: .92rem; }
   .top { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
@@ -111,20 +126,31 @@
     color: #fff; font-size: 1.05rem; font-weight: 600; text-align: center; pointer-events: none; }
   .map-hint[hidden] { display: none; }
 
-  .pick { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .4rem; }
-  select, input[type=date], button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; }
-  #port { font-size: 1.1rem; font-weight: 600; max-width: 100%; }
+  .title-row { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+  .title-row h2 { margin-top: 4px; }
+  button.fav { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-color: transparent; background: none; }
+  button.fav svg { width: 26px; height: 26px; fill: none; stroke: var(--muted); stroke-width: 1.75; }
+  button.fav[aria-pressed=true] svg { fill: var(--brass); stroke: #9c7b12; }
+  .pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  select, input[type=date], input[type=search], button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; min-height: 44px; }
+  #port { font-size: 1.05rem; font-weight: 600; max-width: 100%; }
+  #find { flex: 1 1 10rem; min-width: 0; }
+  #find::placeholder { color: var(--muted); }
   button { cursor: pointer; }
   button:hover { border-color: var(--accent); }
   :is(select, input, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .ref { margin: .2rem 0 .8rem; }
   .now-line { font-size: 1.15rem; margin: .3rem 0 .6rem; }
   .now-line b.r { color: var(--rise); } .now-line b.f { color: var(--fall); }
-  .cards { display: flex; gap: .8rem; flex-wrap: wrap; }
-  .card { flex: 1 1 11rem; border: 1px solid var(--line); border-radius: 10px; padding: .6rem .9rem; }
+  /* Next high and low water: two columns divided by a rule, not boxes inside the section box. */
+  .cards { display: flex; gap: 8px 24px; flex-wrap: wrap; }
+  .card { flex: 1 1 8rem; padding: 8px 0 0; border-top: 2px solid var(--line); }
   .card .k { color: var(--muted); font-size: .95rem; }
-  .card .t { font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card .t { font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .card .d { color: var(--muted); font-size: .95rem; }
+  .card .d b { color: var(--ink); font-weight: 600; }
+  .caveat { margin: 12px 0 0; }
+  .caveat a { color: var(--accent); }
 
   .controls { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 1rem 0 .4rem; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
@@ -135,7 +161,7 @@
   button:disabled { opacity: .4; cursor: default; }
   .chart-wrap { position: relative; }
   .chart { overflow-x: auto; }
-  .chart svg { display: block; width: 100%; min-width: 560px; height: auto; touch-action: pan-x pan-y; }
+  .chart svg { display: block; width: 100%; height: auto; touch-action: pan-x pan-y; }
   .chart .grid { stroke: var(--line); stroke-width: 1; }
   .chart .dayline { stroke: var(--muted); stroke-dasharray: 4 4; opacity: .6; }
   .chart .axis, .chart .sub { fill: var(--muted); font-size: 13px; }
@@ -155,15 +181,16 @@
   th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-size: .92rem; color: var(--muted); font-weight: 600; }
   .days td.ev, .days th { white-space: nowrap; }
+  .days thead th[colspan] { white-space: normal; }
   .days th[scope=row] { font-weight: 400; color: var(--ink); font-size: 1rem; }
-  .days .mk { font-size: .75em; margin-right: .15em; }
+  .days .mk { font-size: .9em; margin-right: .15em; }
   .days .mk { color: var(--fall); } .days .hi .mk { color: var(--rise); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* "All of … now" opens on click. */
   #all-sec h2 { margin: 0; }
-  button.fold { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 1rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  button.fold { min-height: 44px; display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 1rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
   /* Month table and Table II fold the same way, as rows between hairlines. */
-  .fold-h { margin: 16px 0 0; padding: 12px 0; border-top: 1px solid var(--line); }
+  .fold-h { margin: 16px 0 0; padding: 4px 0; border-top: 1px solid var(--line); }
   .fold-h + .fold-body { margin-bottom: 4px; }
   button.fold svg { width: 1.6rem; height: 1.6rem; flex: none; color: var(--accent); transition: transform .2s; }
   button.fold[aria-expanded=true] svg { transform: rotate(180deg); }
@@ -174,7 +201,7 @@
   #all a:hover, #all a:focus-visible { text-decoration: underline; }
   .days .hi { font-weight: 600; }
   .days tr.today { background: var(--area); }
-  .days tr.past { opacity: .55; }
+  .days tr.past :is(th, td) { color: var(--muted); }
   .wrap { overflow-x: auto; position: relative; }
   .controls.mctl { margin-top: 0; }
   /* Phones: keep the day column in view while the month table scrolls sideways. */
@@ -192,7 +219,11 @@
   .diff td[colspan] { text-align: left; white-space: normal; }
   .diff tbody th { font-weight: 400; color: var(--ink); font-size: .95rem; }
   footer { max-width: 1200px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .9rem; }
-  #offline p { margin: 8px 0; max-width: 60rem; }
+  #offline p, #about p, .chart-note, .caveat { max-width: 70ch; }
+  #offline p { margin: 8px 0; }
+  .saved { margin: 4px 0 0 !important; color: var(--muted); font-size: .95rem; }
+  .saved:empty { display: none; }
+  #land-status button { margin-left: 8px; }
   #offline h2 { margin: 0; }
   #offline-body { margin-top: 8px; }
   /* Only the steps for the visitor's own device; "other devices" shows them all. */
@@ -211,7 +242,7 @@
   #offline ol { margin: 0; padding-left: 1.4rem; }
   #offline li { margin: .15rem 0; }
   /* Already opened from the Home Screen: no need for the instructions. */
-  @media (display-mode: standalone) { #offline { display: none; } }
+  @media (display-mode: standalone) { #offline-body, #install-row, #offline-toggle svg { display: none; } }
   footer a, #about a { color: var(--accent); }
   footer p { margin: .3rem 0; }
   .donate { font-size: 1rem; color: var(--ink); }
@@ -229,13 +260,13 @@
   #p-title:focus { outline: none; }
   @media print {
     :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #333; --line: #999; --rise: #000; --fall: #000; --area: #fff; }
-    header, #install-tip, .landbar, #map-sec, .controls, #all-sec, #offline, #about, footer > :not(#footer-dmi), body[data-land=is] footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
+    header, #install-tip, .landbar, .favs, .caveat, .title-row .fav, #map-sec, .controls, #all-sec, #offline, #about, footer > :not(#footer-dmi), body[data-land=is] footer, .chart-wrap, .pick, #p-now, #p-next, .chart-note { display: none !important; }
     body { background: #fff; font-size: 12px; } section { border: 0; padding: 0; background: #fff; } main { padding: 0; }
     th, td { padding: .15rem .4rem; } tr { break-inside: avoid; }
     .fold-body[hidden] { display: block !important; }
     .fold-h { border: 0; padding: 0; } button.fold svg { display: none; }
     #footer-dmi a::after { content: " (" attr(href) ")"; }
-    .days tr.past { opacity: 1; } .days tr.today, .days tr.today th[scope=row] { background: none; }
+    .days tr.past :is(th, td) { color: #000; } .days tr.today, .days tr.today th[scope=row] { background: none; }
   }
 </style>
 </head>
@@ -261,7 +292,10 @@
         </div>
       </div>
     </div>
-    <nav class="langs" id="langs" aria-label="Tungumál / Language"></nav>
+    <details class="langmenu" id="langmenu">
+      <summary id="lang-now" aria-label="Tungumál / Language"></summary>
+      <nav class="langs" id="langs" aria-label="Tungumál / Language"></nav>
+    </details>
   </div>
 </header>
 <main>
@@ -274,22 +308,29 @@
     <nav class="lands" id="lands" aria-label="Land"></nav>
     <p class="muted" id="land-status" role="status"></p>
   </div>
+  <nav class="favs" id="favs" data-t-aria="favs" aria-label="Mínir staðir" hidden></nav>
   <div class="top">
     <section id="map-sec">
-      <h2 data-t="map">Kort</h2>
+      <h2 class="sr" data-t="map">Kort</h2>
       <div id="map" role="region" data-t-aria="mapAria" aria-label="Kort af höfnum. Veldu stað með því að smella á punkt."></div>
-      <div class="legend"><span class="r" data-t="risingLong">Aðfall (hækkandi)</span><span class="f" data-t="fallingLong">Útfall (lækkandi)</span><span id="legend-main" data-t="mainDots">Stærri punktar: aðalhafnir</span></div>
+      <div class="legend"><span class="r" data-t="risingLong">Aðfall (hækkandi)</span><span class="f" data-t="fallingLong">Útfall (lækkandi)</span></div>
     </section>
 
     <section id="detail">
+      <div class="title-row">
+        <h2 id="p-title" tabindex="-1">–</h2>
+        <button type="button" class="fav" id="fav" aria-pressed="false" data-t-aria="favLabel" aria-label="Geyma í mínum stöðum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" stroke-linejoin="round"/></svg></button>
+      </div>
       <div class="pick">
         <label for="port" class="muted" data-t="place">Staður</label>
         <select id="port"></select>
+        <input type="search" id="find" list="find-list" autocomplete="off" data-t-ph="find" data-t-aria="find" aria-label="Leita að stað" placeholder="Leita að stað">
+        <datalist id="find-list"></datalist>
       </div>
-      <h2 id="p-title" tabindex="-1">–</h2>
       <p class="ref muted" id="p-ref"></p>
       <p class="now-line" id="p-now"></p>
       <div class="cards" id="p-next"></div>
+      <p class="src caveat"><span data-t="caveat"></span> <a href="#about" data-t="aboutTitle">Um gögnin</a></p>
 
       <div class="controls">
         <button type="button" id="prev" data-t-aria="prevDay" aria-label="Fyrri dagur">‹</button>
@@ -337,6 +378,7 @@
 
   <section id="offline">
     <h2><button type="button" class="fold" id="offline-toggle" aria-expanded="false" aria-controls="offline-body" data-key="offline-open"><span data-t="offlineTitle">Án netsambands</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h2>
+    <p class="saved" id="saved" role="status"></p>
     <p id="install-row" hidden><button type="button" id="install-btn" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="installBtn">Setja upp sem app</span></button></p>
     <div id="offline-body" hidden>
       <div data-t-html="offlineHtml"></div>
